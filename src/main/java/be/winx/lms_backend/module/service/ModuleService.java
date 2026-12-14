@@ -92,6 +92,23 @@ public class ModuleService {
     }
 
     /**
+     * One module of a course. A module that exists but is not part of this course is reported as
+     * not found, so a student cannot read modules of other courses.
+     */
+    public LearningModule getModuleForCourse(UUID userKeycloakId, UUID courseId, UUID moduleId) {
+        log.info("getModuleForCourse called for keycloakId={}, courseId={} and moduleId={}",
+                userKeycloakId, courseId, moduleId);
+
+        courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        if (!courseModuleRepository.existsById(new CourseModuleId(courseId, moduleId))) {
+            throw NotFoundException.moduleNotFound(moduleId);
+        }
+
+        return getModule(moduleId);
+    }
+
+    /**
      * Links a module to a course, at the end of the course. Linking a module that is already
      * linked changes nothing (idempotent).
      */
