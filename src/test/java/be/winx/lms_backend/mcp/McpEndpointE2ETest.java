@@ -5,6 +5,7 @@ import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -12,7 +13,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,13 +28,28 @@ class McpEndpointE2ETest extends E2ETestBase {
     @Autowired
     private CourseRepository courseRepository;
 
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+    private String keycloakIssuer;
+
+    /**
+     * An MCP client without a token is refused and told where to find the protected-resource metadata,
+     * which in turn names Keycloak as the place to log in (RFC 9728).
+     */
     @Test
-    void unauthenticatedClient_isRefused() throws Exception {
+    void unauthenticatedClient_isRefusedAndCanDiscoverWhereToLogIn() throws Exception {
         mockMvc.perform(post("/mcp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                         .content(rpc(1, "tools/list", "{}")))
-                .andExpect(status().isUnauthorized());
+                .andExpectAll(
+                        status().isUnauthorized(),
+                        header().string(HttpHeaders.WWW_AUTHENTICATE, containsString(
+                                "resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\"")));
+
+        mockMvc.perform(get("/.well-known/oauth-protected-resource"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.authorization_servers[0]").value(keycloakIssuer));
     }
 
     @Test
