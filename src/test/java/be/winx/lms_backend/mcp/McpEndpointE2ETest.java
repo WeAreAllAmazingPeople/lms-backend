@@ -3,6 +3,9 @@ package be.winx.lms_backend.mcp;
 import be.winx.lms_backend.common.E2ETestBase;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
+import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.User;
+import be.winx.lms_backend.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +30,9 @@ class McpEndpointE2ETest extends E2ETestBase {
 
     @Autowired
     private CourseRepository courseRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String keycloakIssuer;
@@ -77,6 +83,28 @@ class McpEndpointE2ETest extends E2ETestBase {
                         status().isOk(),
                         jsonPath("$.result.isError").value(false),
                         jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("Java Fundamentals")));
+    }
+
+    /**
+     * Someone who only uses an AI assistant never opens the web app, so POST /api/users/me never runs for them.
+     * Their first MCP call must create their user, with the role from their token.
+     */
+    @Test
+    void newUser_isProvisionedOnFirstToolCall() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        String token = bearerTokenFor(keycloakId, "student");
+
+        call(token, rpc(1, "tools/call", """
+                {"name": "list_courses", "arguments": {}}
+                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.isError").value(false));
+
+        assertThat(userRepository.findByKeycloakId(keycloakId))
+                .get()
+                .extracting(User::getRole)
+                .isEqualTo(Role.STUDENT);
     }
 
     @Test
