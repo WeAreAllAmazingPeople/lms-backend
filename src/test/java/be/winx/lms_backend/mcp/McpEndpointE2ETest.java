@@ -1,0 +1,75 @@
+package be.winx.lms_backend.mcp;
+
+import be.winx.lms_backend.common.E2ETestBase;
+import be.winx.lms_backend.course.domain.Course;
+import be.winx.lms_backend.course.repository.CourseRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * AI-1: an MCP client talks JSON-RPC to POST /mcp, authenticated with the same Keycloak token as the REST API.
+ */
+class McpEndpointE2ETest extends E2ETestBase {
+
+    @Autowired
+    private CourseRepository courseRepository;
+
+    @Test
+    void unauthenticatedClient_isRefused() throws Exception {
+        mockMvc.perform(post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+                        .content(rpc(1, "tools/list", "{}")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void student_canInitializeListToolsAndListCourses() throws Exception {
+        courseRepository.save(new Course("Java Fundamentals"));
+        String token = bearerTokenFor(UUID.randomUUID(), "student");
+
+        call(token, rpc(1, "initialize", """
+                {"protocolVersion": "2025-06-18", "capabilities": {},
+                 "clientInfo": {"name": "e2e-test", "version": "1.0"}}
+                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.serverInfo.name").value("lms-backend"));
+
+        call(token, rpc(2, "tools/list", "{}"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.tools[?(@.name == 'list_courses')].annotations.readOnlyHint").value(true));
+
+        call(token, rpc(3, "tools/call", """
+                {"name": "list_courses", "arguments": {}}
+                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.isError").value(false),
+                        jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("Java Fundamentals")));
+    }
+
+    private ResultActions call(String token, String body) throws Exception {
+        return mockMvc.perform(post("/mcp")
+                .header(HttpHeaders.AUTHORIZATION, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+                .content(body));
+    }
+
+    private static String rpc(int id, String method, String params) {
+        return """
+                {"jsonrpc": "2.0", "id": %d, "method": "%s", "params": %s}
+                """.formatted(id, method, params);
+    }
+}
