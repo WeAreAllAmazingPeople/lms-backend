@@ -29,8 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy paths for listing submodules: the submodules of a module, the submodules of a course and the
- * coach's submodule library.
+ * Happy paths for reading submodules: the submodules of a module, the submodules of a course, the
+ * coach's submodule library, and a single submodule (through its course or by id).
  */
 class SubmoduleOverviewE2ETest extends E2ETestBase {
 
@@ -120,5 +120,54 @@ class SubmoduleOverviewE2ETest extends E2ETestBase {
                         status().isOk(),
                         jsonPath("$.length()").value(1),
                         jsonPath("$[0].id").value(unlinked.getId().toString()));
+    }
+
+    @Test
+    void student_canGetOneSubmoduleOfCourseOfTheirClass_butNotOneOfAnotherCourse() throws Exception {
+        User coach = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        User student = userRepository.save(new User(UUID.randomUUID(), "Student", "student-" + UUID.randomUUID() + "@test.test", Role.STUDENT));
+
+        Course course = courseRepository.save(new Course("Java 2026"));
+        LearningModule fundamentals = moduleRepository.save(new LearningModule("Java Fundamentals"));
+        courseModuleRepository.save(new CourseModule(course, fundamentals, 0));
+        Submodule streams = submoduleRepository.save(new Submodule("Streams"));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(fundamentals, streams, 0));
+
+        // A submodule of another course: the student must not be able to read it through their course.
+        Course otherCourse = courseRepository.save(new Course("Python 2026"));
+        LearningModule python = moduleRepository.save(new LearningModule("Python Basics"));
+        courseModuleRepository.save(new CourseModule(otherCourse, python, 0));
+        Submodule decorators = submoduleRepository.save(new Submodule("Decorators"));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(python, decorators, 0));
+
+        ClassGroup classGroup = new ClassGroup("CLASS_" + UUID.randomUUID(), coach);
+        classGroup.linkCourse(course);
+        classGroupRepository.save(classGroup);
+        enrollmentRepository.save(new Enrollment(student, classGroup));
+
+        String token = bearerTokenFor(student.getKeycloakId(), "student");
+
+        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}", course.getId(), streams.getId())
+                        .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.id").value(streams.getId().toString()),
+                        jsonPath("$.name").value("Streams"));
+
+        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}", course.getId(), decorators.getId())
+                        .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void coach_canGetOneSubmoduleById() throws Exception {
+        Submodule oop = submoduleRepository.save(new Submodule("Object-Oriented Programming"));
+
+        mockMvc.perform(get("/api/submodules/{id}", oop.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach")))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.id").value(oop.getId().toString()),
+                        jsonPath("$.name").value("Object-Oriented Programming"));
     }
 }

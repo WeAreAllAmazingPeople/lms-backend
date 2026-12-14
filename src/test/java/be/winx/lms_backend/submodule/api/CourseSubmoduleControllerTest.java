@@ -35,4 +35,13 @@ class CourseSubmoduleControllerTest {
 
         verifyNoInteractions(submoduleService);
     }
+
+    @Test
+    void getSubmoduleForCourse_asAdmin_returns403() throws Exception {
+        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}", UUID.randomUUID(), UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(submoduleService);
+    }
 }

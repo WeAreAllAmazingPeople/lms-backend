@@ -37,4 +37,14 @@ public class CourseSubmoduleController {
         UUID userKeycloakId = UUID.fromString(jwt.getSubject());
         return submoduleMapper.toDto(submoduleService.getSubmodulesForCourse(userKeycloakId, courseId));
     }
+
+    @GetMapping("/{submoduleId}")
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    public SubmoduleDto getSubmoduleForCourse(@AuthenticationPrincipal Jwt jwt,
+                                              @PathVariable UUID courseId,
+                                              @PathVariable UUID submoduleId) {
+        log.info("GET /api/courses/{}/submodules/{} called by keycloakId={}", courseId, submoduleId, jwt.getSubject());
+        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
+        return submoduleMapper.toDto(submoduleService.getSubmoduleForCourse(userKeycloakId, courseId, submoduleId));
+    }
 }
