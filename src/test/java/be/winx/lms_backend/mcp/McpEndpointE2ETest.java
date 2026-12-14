@@ -136,7 +136,9 @@ class McpEndpointE2ETest extends E2ETestBase {
                 """))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.result.isError").value(true));
+                        jsonPath("$.result.isError").value(true),
+                        jsonPath("$.result.content[0].text").value(containsString(
+                                "\"message\":\"You do not have permission to perform this action\"")));
 
         assertThat(courseRepository.findAll()).isEmpty();
     }
