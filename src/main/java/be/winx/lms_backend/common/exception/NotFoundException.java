@@ -7,8 +7,12 @@ public class NotFoundException extends RuntimeException {
         super(message);
     }
 
-    public static NotFoundException userNotFound(UUID keycloakId) {
+    public static NotFoundException userNotFoundByKeycloakId(UUID keycloakId) {
         return new NotFoundException("User with keycloakId " + keycloakId + " not found.");
+    }
+
+    public static NotFoundException userNotFoundById(UUID id) {
+        return new NotFoundException("User with id " + id + " not found.");
     }
 
     public static NotFoundException moduleNotFound(UUID moduleId) {

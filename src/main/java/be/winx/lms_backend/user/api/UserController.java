@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -40,7 +41,7 @@ public class UserController {
         return UUID.fromString(jwt.getSubject());
     }
 
-    @PostMapping("/me")
+    @PostMapping(path = "/me", produces = "application/json")
     public ResponseEntity<UserDto> provisionCurrentUser(@AuthenticationPrincipal Jwt jwt) {
         log.info("POST /api/users/me called by keycloakId={}", jwt.getSubject());
 
@@ -88,14 +89,14 @@ public class UserController {
                 .orElseThrow(() -> new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing valid role."));
     }
 
-    @GetMapping("/me")
+    @GetMapping(path = "/me", produces = "application/json")
     public UserDto getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
         log.info("GET /api/users/me called by keycloakId={}", jwt.getSubject());
 
         return userMapper.toDto(userService.getUserByKeycloakId(UUID.fromString(jwt.getSubject())));
     }
 
-    @PutMapping("/me")
+    @PutMapping(path = "/me", produces = "application/json")
     public UserDto updateCurrentUser(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateUserRequest updateUserRequest) {
         log.info("PUT /api/users/me called by keycloakId={}", jwt.getSubject());
 
@@ -104,5 +105,13 @@ public class UserController {
                 updateUserRequest.displayName(),
                 updateUserRequest.email()
         ));
+    }
+
+    @GetMapping(path = "/{userId}", produces = "application/json")
+    @PreAuthorize("hasRole('COACH')")
+    public UserDto getUser(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        log.info("GET /api/users/{} called by keycloakId={}", userId, jwt.getSubject());
+
+        return userMapper.toDto(userService.getUserById(userId));
     }
 }

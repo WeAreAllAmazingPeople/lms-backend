@@ -73,6 +73,14 @@ public class ClassGroupService {
         return classGroupRepository.findAll();
     }
 
+    public List<ClassGroup> getMyClassGroups(UUID userKeycloakId) {
+        log.info("getMyClassGroups called for keycloakId={}", userKeycloakId);
+
+        User student = userService.getUserByKeycloakId(userKeycloakId);
+
+        return enrollmentRepository.findClassGroupsByStudentId(student.getId());
+    }
+
     public ClassGroupOverview getClassGroupOverview(UUID userKeycloakId, UUID classGroupId) {
         log.info("getClassGroupOverview called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
 

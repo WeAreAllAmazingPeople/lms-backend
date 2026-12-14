@@ -51,7 +51,7 @@ public class UserService {
         log.info("getUserByKeycloakId called for keycloakId={}", keycloakId);
 
         return userRepository.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> NotFoundException.userNotFound(keycloakId));
+                .orElseThrow(() -> NotFoundException.userNotFoundByKeycloakId(keycloakId));
     }
 
     /**
@@ -102,5 +102,12 @@ public class UserService {
                     + "Keycloak and the database are now out of sync.", keycloakId, restoreFailure);
             cause.addSuppressed(restoreFailure);
         }
+    }
+
+    public User getUserById(UUID userId) {
+        log.info("getUserById called for userId={}", userId);
+
+        return userRepository.findById(userId)
+                .orElseThrow(() -> NotFoundException.userNotFoundById(userId));
     }
 }

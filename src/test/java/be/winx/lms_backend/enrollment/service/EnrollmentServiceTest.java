@@ -42,7 +42,7 @@ class EnrollmentServiceTest {
     void enroll_whenUserDoesNotExist_throwsNotFoundException() {
         UUID unknownUserKeycloakId = UUID.randomUUID();
         when(userService.getUserByKeycloakId(unknownUserKeycloakId))
-                .thenThrow(NotFoundException.userNotFound(unknownUserKeycloakId));
+                .thenThrow(NotFoundException.userNotFoundByKeycloakId(unknownUserKeycloakId));
 
         assertThatThrownBy(() -> enrollmentService.enroll(unknownUserKeycloakId, UUID.randomUUID()))
                 .isInstanceOf(NotFoundException.class)

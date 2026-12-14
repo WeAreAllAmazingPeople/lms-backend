@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -183,7 +184,7 @@ class UserControllerTest {
     @Test
     void getCurrentUser_whenUserDoesNotExist_returns404() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId)).thenThrow(NotFoundException.userNotFound(keycloakId));
+        when(userService.getUserByKeycloakId(keycloakId)).thenThrow(NotFoundException.userNotFoundByKeycloakId(keycloakId));
 
         mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
                 .andExpect(
@@ -262,5 +263,39 @@ class UserControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void getUser_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/users/{userId}", UUID.randomUUID())
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void getUser_asStudent_returns403() throws Exception {
+        mockMvc.perform(get("/api/users/{userId}", UUID.randomUUID())
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void getUser_whenUserDoesNotExist_returns404() throws Exception {
+        UUID nonExistingUserId = UUID.randomUUID();
+        when(userService.getUserById(eq(nonExistingUserId)))
+                .thenThrow(NotFoundException.userNotFoundById(nonExistingUserId));
+
+        mockMvc.perform(get("/api/users/{userId}", nonExistingUserId)
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$[0].message").value("User with id " + nonExistingUserId + " not found.")
+                );
     }
 }

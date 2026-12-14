@@ -56,6 +56,18 @@ public class ClassGroupController {
     }
 
 
+    @GetMapping(path = "/mine", produces = "application/json")
+    @PreAuthorize("hasRole('STUDENT')")
+    @ResponseStatus(HttpStatus.OK)
+    public List<ClassGroupDto> getMyClassGroups(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /class-groups/mine called by keycloakId={}", jwt.getSubject());
+
+        return classGroupService.getMyClassGroups(keycloakIdOf(jwt))
+                .stream()
+                .map(classGroupMapper::toDto)
+                .toList();
+    }
+
     @GetMapping(path = "/{classGroupId}", produces = "application/json")
     @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
@@ -65,6 +77,4 @@ public class ClassGroupController {
         // service does the "member of this class" check.
         return classGroupMapper.toOverviewDto(classGroupService.getClassGroupOverview(keycloakIdOf(jwt), classGroupId));
     }
-
-
 }

@@ -186,4 +186,14 @@ class ClassGroupControllerTest {
                         jsonPath("$[0].message").value("ClassGroup with Id " + classGroupId + " not found.")
                 );
     }
+
+    @Test
+    void getMyClassGroups_asCoach_returns403() throws Exception {
+        mockMvc.perform(get(CLASS_GROUPS_URI + "/mine")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(classGroupService);
+    }
 }
