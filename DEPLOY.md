@@ -47,8 +47,6 @@ Optional *variables* in the same environment:
 
 *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 
-> GitHub Pages needs a **public** repository on a free account (private repositories need GitHub Pro). If the repository is private: make it public, or let the owner upgrade.
-
 ### 3. Keycloak
 
 In realm `endproject-winx`, client `lms-frontend` (ask a Switchfully coach if you have no admin rights there), add:
