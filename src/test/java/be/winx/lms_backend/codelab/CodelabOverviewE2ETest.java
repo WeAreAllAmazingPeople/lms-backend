@@ -33,8 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy paths for listing codelabs: the codelabs of a submodule, the codelabs of a course and the
- * coach's codelab library.
+ * Happy paths for listing codelabs: the codelabs of a submodule (directly and through a course),
+ * the codelabs of a course and the coach's codelab library.
  */
 class CodelabOverviewE2ETest extends E2ETestBase {
 
@@ -118,6 +118,41 @@ class CodelabOverviewE2ETest extends E2ETestBase {
                         jsonPath("$.length()").value(2),
                         jsonPath("$[0].id").value(createClass.getId().toString()),
                         jsonPath("$[1].id").value(writeTest.getId().toString()));
+    }
+
+    @Test
+    void student_canGetCodelabsOfSubmoduleOfCourseOfTheirClass_inSubmoduleOrder() throws Exception {
+        User coach = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        User student = userRepository.save(new User(UUID.randomUUID(), "Student", "student-" + UUID.randomUUID() + "@test.test", Role.STUDENT));
+
+        Course course = courseRepository.save(new Course("Java 2026"));
+        LearningModule module = moduleRepository.save(new LearningModule("Java Fundamentals"));
+        Submodule oop = submoduleRepository.save(new Submodule("Object-Oriented Programming"));
+        Submodule testing = submoduleRepository.save(new Submodule("Testing"));
+        courseModuleRepository.save(new CourseModule(course, module, 0));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(module, oop, 0));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(module, testing, 1));
+
+        Codelab writeTest = codelabRepository.save(new Codelab("Write a test", "Test your class.", null));
+        Codelab createClass = codelabRepository.save(new Codelab("Create a class", "Learn how to create a class.", null));
+        Codelab mockDependency = codelabRepository.save(new Codelab("Mock a dependency", "Use Mockito.", null));
+        submoduleCodelabRepository.save(new SubmoduleCodelab(oop, writeTest, 0));
+        submoduleCodelabRepository.save(new SubmoduleCodelab(oop, createClass, 1));
+        submoduleCodelabRepository.save(new SubmoduleCodelab(testing, mockDependency, 0)); // other submodule: not listed
+
+        ClassGroup classGroup = new ClassGroup("CLASS_" + UUID.randomUUID(), coach);
+        classGroup.linkCourse(course);
+        classGroupRepository.save(classGroup);
+        enrollmentRepository.save(new Enrollment(student, classGroup));
+
+        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}/codelabs", course.getId(), oop.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(student.getKeycloakId(), "student")))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].id").value(writeTest.getId().toString()),
+                        jsonPath("$[0].name").value("Write a test"),
+                        jsonPath("$[1].id").value(createClass.getId().toString()));
     }
 
     @Test
