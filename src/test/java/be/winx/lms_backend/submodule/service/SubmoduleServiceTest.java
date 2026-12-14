@@ -103,4 +103,15 @@ class SubmoduleServiceTest {
 
         verifyNoInteractions(enrollmentService, submoduleRepository);
     }
+
+    @Test
+    void getSubmoduleForCourse_whenCourseDoesNotExist_throwsNotFoundException() {
+        UUID courseId = UUID.randomUUID();
+        when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
+
+        assertThatThrownBy(() -> submoduleService.getSubmoduleForCourse(UUID.randomUUID(), courseId, UUID.randomUUID()))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(enrollmentService, submoduleRepository);
+    }
 }

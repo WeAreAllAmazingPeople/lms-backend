@@ -111,4 +111,19 @@ public class SubmoduleService {
 
         moduleSubmoduleRepository.deleteById(new ModuleSubmoduleId(moduleId, submoduleId));
     }
+
+    /**
+     * One submodule of a course. A submodule that exists but is not part of this course is
+     * reported as not found, so a student cannot read submodules of other courses.
+     */
+    public Submodule getSubmoduleForCourse(UUID userKeycloakId, UUID courseId, UUID submoduleId) {
+        log.info("getSubmoduleForCourse called for keycloakId={}, courseId={} and submoduleId={}",
+                userKeycloakId, courseId, submoduleId);
+
+        courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+
+        return submoduleRepository.findByIdAndCourseId(submoduleId, courseId)
+                .orElseThrow(() -> NotFoundException.submoduleNotFound(submoduleId));
+    }
 }
