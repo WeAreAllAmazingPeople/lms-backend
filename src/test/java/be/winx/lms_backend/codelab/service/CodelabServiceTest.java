@@ -143,4 +143,15 @@ class CodelabServiceTest {
 
         verifyNoInteractions(codelabRepository);
     }
+
+    @Test
+    void assertCodelabPartOfClass_whenCodelabIsNotInCourseOfClass_throwsNotFoundException() {
+        UUID classGroupId = UUID.randomUUID();
+        UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.existsByIdAndClassGroupId(codelabId, classGroupId)).thenReturn(false);
+
+        assertThatThrownBy(() -> codelabService.assertCodelabPartOfClass(classGroupId, codelabId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Codelab with Id " + codelabId + " not found.");
+    }
 }

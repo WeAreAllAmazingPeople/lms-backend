@@ -133,4 +133,12 @@ public class CodelabService {
 
         return getCodelab(codelabId);
     }
+
+    public void assertCodelabPartOfClass(UUID classGroupId, UUID codelabId) {
+        log.info("assertCodelabPartOfClass called for classGroupId={} and codelabId={}", classGroupId, codelabId);
+
+        if (!codelabRepository.existsByIdAndClassGroupId(codelabId, classGroupId)) {
+            throw NotFoundException.codelabNotFound(codelabId);
+        }
+    }
 }

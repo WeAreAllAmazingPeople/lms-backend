@@ -6,6 +6,7 @@ import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
@@ -28,11 +29,14 @@ public class ClassGroupService {
     private final ClassGroupRepository classGroupRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final UserService userService;
+    private final CourseService courseService;
 
-    public ClassGroupService(ClassGroupRepository classGroupRepository, EnrollmentRepository enrollmentRepository, UserService userService) {
+    public ClassGroupService(ClassGroupRepository classGroupRepository, EnrollmentRepository enrollmentRepository,
+                             UserService userService, CourseService courseService) {
         this.classGroupRepository = classGroupRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.userService = userService;
+        this.courseService = courseService;
     }
 
     @Transactional
@@ -96,5 +100,24 @@ public class ClassGroupService {
         List<User> students = enrollmentRepository.findStudentsByClassGroupId(classGroupId);
 
         return new ClassGroupOverview(classGroup.getId(), classGroup.getName(), coaches, students);
+    }
+
+    /**
+     * The classes that follow a course, sorted by name: where the user can discuss its codelabs (CDD-2).
+     * Coaches get every class of the course, students only the ones they are enrolled in
+     * (docs/domain-rules.md §8).
+     */
+    public List<ClassGroup> getClassGroupsForCourse(UUID userKeycloakId, UUID courseId) {
+        log.info("getClassGroupsForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+
+        courseService.getCourse(courseId);
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+
+        return switch (user.getRole()) {
+            case COACH -> classGroupRepository.findAllByCourseIdOrderByName(courseId);
+            case STUDENT -> classGroupRepository.findAllByStudentIdAndCourseIdOrderByName(user.getId(), courseId);
+            case ADMIN -> throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+                    + " is not allowed to view the classes of course with id=" + courseId + ".");
+        };
     }
 }

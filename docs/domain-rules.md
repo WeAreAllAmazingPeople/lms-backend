@@ -122,7 +122,21 @@ erDiagram
 - **Reopening** a completed class deletes its snapshot; the class shows the live course again.
   Completing it again takes a new snapshot.
 
-## 8. Deviations from Stories.md
+## 8. Codelab discussions (CDD-2)
+
+- On the detail of a codelab, students and coaches can start a **post**. Others can **reply**
+  to a post. Replies are **one level deep**: you cannot reply to a reply, only to the post.
+  A post and its replies form a **thread**, shown oldest first.
+- A post belongs to **one class and one codelab**. The same codelab in another class has its own,
+  separate discussion. A student in several classes picks the class they post in.
+- **Who sees a thread:** the students of that class and **every coach**.
+- **Who can post or reply:** the students of that class and **every coach**.
+- A student can write **several** posts per codelab.
+- Posts and replies have a text of **at most 1000 characters** and an optional **mood**.
+- Editing and deleting posts or replies is **not supported** for now.
+- Once classes can be marked completed (§7), nobody can post or reply in a **completed** class.
+
+## 9. Deviations from Stories.md
 
 | Story        | What the story says                               | What we do                                                   |
 |--------------|---------------------------------------------------|--------------------------------------------------------------|
@@ -134,8 +148,9 @@ erDiagram
 | PRO-1        | Progress on "the codelabs overview page"          | Progress is per codelab and shared across courses (§6).      |
 | PRO-5        | Done **or Feedback needed** counts as progress    | Only Done counts.                                            |
 | PRO-5        | Coach sees progress of "all students"             | Class view: only that class. Other students via a separate dashboard (§5). |
+| CDD-2        | A "personal comment" on a codelab                 | A discussion per class and codelab, with posts and one level of replies, visible to the class and all coaches (§8). |
 
-## 9. Open questions
+## 10. Open questions
 
 Answers are moved into the sections above once decided.
 

@@ -42,4 +42,15 @@ public interface CodelabRepository extends JpaRepository<Codelab, UUID> {
               and cm.course.id = :courseId
             """)
     boolean existsByIdAndCourseId(UUID codelabId, UUID courseId);
+
+    @Query("""
+            select count(sc) > 0
+            from SubmoduleCodelab sc
+            join ModuleSubmodule ms on ms.submodule = sc.submodule
+            join CourseModule cm on cm.module = ms.module
+            join ClassGroup cg on cg.course = cm.course
+            where sc.codelab.id = :codelabId
+              and cg.id = :classGroupId
+            """)
+    boolean existsByIdAndClassGroupId(UUID codelabId, UUID classGroupId);
 }

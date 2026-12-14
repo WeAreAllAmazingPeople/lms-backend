@@ -71,4 +71,24 @@ public class EnrollmentService {
                     + " is not allowed to view course with id=" + courseId + ".");
         }
     }
+
+    /**
+     * Coaches can access every class; students only the classes they are enrolled in.
+     */
+    public void assertCanAccessClassGroup(UUID userKeycloakId, UUID classGroupId) {
+        log.info("assertCanAccessClassGroup called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
+
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+
+        boolean allowed = switch (user.getRole()) {
+            case COACH -> true;
+            case STUDENT -> enrollmentRepository.existsByStudentIdAndClassGroupId(user.getId(), classGroupId);
+            case ADMIN -> false;
+        };
+
+        if (!allowed) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+                    + " is not allowed to access class with id=" + classGroupId + ".");
+        }
+    }
 }

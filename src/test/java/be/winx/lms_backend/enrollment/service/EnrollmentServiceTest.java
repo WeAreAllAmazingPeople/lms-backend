@@ -134,4 +134,40 @@ class EnrollmentServiceTest {
 
         verifyNoInteractions(enrollmentRepository);
     }
+
+    @Test
+    void assertCanAccessClassGroup_asCoach_isAllowedWithoutQuery() {
+        UUID keycloakId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.COACH));
+
+        assertThatCode(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, UUID.randomUUID()))
+                .doesNotThrowAnyException();
+
+        verifyNoInteractions(enrollmentRepository);
+    }
+
+    @Test
+    void assertCanAccessClassGroup_asStudentNotInTheClass_throwsForbiddenException() {
+        UUID keycloakId = UUID.randomUUID();
+        UUID classGroupId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.STUDENT));
+        when(enrollmentRepository.existsByStudentIdAndClassGroupId(any(), eq(classGroupId))).thenReturn(false);
+
+        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, classGroupId))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void assertCanAccessClassGroup_asAdmin_throwsForbiddenException() {
+        UUID keycloakId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.ADMIN));
+
+        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(enrollmentRepository);
+    }
 }

@@ -5,6 +5,8 @@ import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
@@ -23,6 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +39,9 @@ class ClassGroupServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private CourseService courseService;
 
     @InjectMocks
     private ClassGroupService classGroupService;
@@ -108,6 +114,55 @@ class ClassGroupServiceTest {
         assertThatThrownBy(() -> classGroupService.getClassGroupOverview(otherCoach.getKeycloakId(), classGroup.getId()))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("User with keycloakId=" + otherCoach.getKeycloakId() + " is not a member of classGroup with id=" + classGroup.getId() + ".");
+    }
+
+    @Test
+    void getClassGroupsForCourse_asCoach_returnsEveryClassOfTheCourse() {
+        User coach = savedUser(Role.COACH);
+        UUID courseId = UUID.randomUUID();
+        List<ClassGroup> classGroups = List.of(savedClassGroup(coach));
+        when(userService.getUserByKeycloakId(coach.getKeycloakId())).thenReturn(coach);
+        when(classGroupRepository.findAllByCourseIdOrderByName(courseId)).thenReturn(classGroups);
+
+        assertThat(classGroupService.getClassGroupsForCourse(coach.getKeycloakId(), courseId))
+                .isEqualTo(classGroups);
+    }
+
+    @Test
+    void getClassGroupsForCourse_asStudent_returnsOnlyTheirOwnClassesOfTheCourse() {
+        User coach = savedUser(Role.COACH);
+        User student = savedUser(Role.STUDENT);
+        UUID courseId = UUID.randomUUID();
+        List<ClassGroup> ownClassGroups = List.of(savedClassGroup(coach));
+        when(userService.getUserByKeycloakId(student.getKeycloakId())).thenReturn(student);
+        when(classGroupRepository.findAllByStudentIdAndCourseIdOrderByName(student.getId(), courseId))
+                .thenReturn(ownClassGroups);
+
+        assertThat(classGroupService.getClassGroupsForCourse(student.getKeycloakId(), courseId))
+                .isEqualTo(ownClassGroups);
+    }
+
+    @Test
+    void getClassGroupsForCourse_asAdmin_throwsForbiddenException() {
+        User admin = savedUser(Role.ADMIN);
+        UUID courseId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(admin.getKeycloakId())).thenReturn(admin);
+
+        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(admin.getKeycloakId(), courseId))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("User with keycloakId=" + admin.getKeycloakId()
+                        + " is not allowed to view the classes of course with id=" + courseId + ".");
+    }
+
+    @Test
+    void getClassGroupsForCourse_whenCourseDoesNotExist_throwsNotFoundException() {
+        UUID courseId = UUID.randomUUID();
+        when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
+
+        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(UUID.randomUUID(), courseId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Course with Id " + courseId + " not found.");
+        verifyNoInteractions(classGroupRepository);
     }
 
     private static User savedUser(Role role) {
