@@ -145,7 +145,8 @@ class CodelabOverviewE2ETest extends E2ETestBase {
         classGroupRepository.save(classGroup);
         enrollmentRepository.save(new Enrollment(student, classGroup));
 
-        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}/codelabs", course.getId(), oop.getId())
+        mockMvc.perform(get("/api/courses/{courseId}/codelabs", course.getId())
+                        .param("submoduleId", oop.getId().toString())
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(student.getKeycloakId(), "student")))
                 .andExpectAll(
                         status().isOk(),
