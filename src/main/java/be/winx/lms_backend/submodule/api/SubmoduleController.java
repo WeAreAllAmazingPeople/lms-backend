@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping(path = "/api/submodules")
@@ -44,5 +45,13 @@ public class SubmoduleController {
         return submoduleService.getAllSubmodules().stream()
                 .map(submoduleMapper::toDto)
                 .toList();
+    }
+
+    @GetMapping(path = "/{id}")
+    @PreAuthorize("hasRole('COACH')")
+    public SubmoduleDto getSubmodule(@AuthenticationPrincipal Jwt jwt,
+                                     @PathVariable UUID id) {
+        log.info("GET /api/submodules/{} called by keycloakId={}", id, jwt.getSubject());
+        return submoduleMapper.toDto(submoduleService.getSubmodule(id));
     }
 }
