@@ -8,8 +8,19 @@ for edge cases and error handling **in the layer where that logic lives**. Each 
 | Test type | Annotation | Use it for | Example |
 |---|---|---|---|
 | E2E | `extends E2ETestBase` | The happy path through the whole application: HTTP → security → controller → service → database | `CourseCreationE2ETest` |
-| Controller slice | `@WebMvcTest` | Web-layer logic: authorization (`@PreAuthorize`), validation (`@Valid`), status codes, JSON shape | `CourseControllerTest` |
+| Controller slice | `@WebMvcTest` | Web-layer logic: validation (`@Valid`), status codes, JSON shape | `CourseControllerTest` |
+| Service authorization | `@SpringJUnitConfig` + `@EnableMethodSecurity` + `@WithMockUser` | Role checks (`@PreAuthorize`) on service methods | `CourseServiceAuthorizationTest` |
 | Service unit | plain JUnit + Mockito | Business logic in the service (get-or-create, uniqueness checks, ...) | `UserServiceTest` |
+
+### Why authorization is tested on the service
+
+Role checks (`@PreAuthorize`) live on the **service**, not the controller, because the REST controllers
+and the MCP tools both call the service: a check on the controller would not protect the MCP path.
+A plain Mockito test cannot test them (`@PreAuthorize` only works through the proxy Spring puts around
+the bean), so a service authorization test starts a minimal Spring context with only the service,
+method security and mocked repositories. See `CourseServiceAuthorizationTest`.
+How an MCP tool returns a refused call (a tool result with `isError: true`) is tested once, end to end,
+in `McpEndpointE2ETest`.
 
 ## Writing an E2E test
 

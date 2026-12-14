@@ -25,37 +25,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, CourseMapper.class})
 class CourseControllerTest {
 
-    private static final String VALID_BODY = """
-            {"name": "Java Fundamentals"}
-            """;
-
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private CourseService courseService;
 
-    @Test
-    void createCourse_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(courseService);
-    }
-
-    @Test
-    void createCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(courseService);
-    }
+    // Who may call which endpoint is checked in CourseService (see CourseServiceAuthorizationTest).
+    // Here the service is a mock, so this class only tests the web layer: validation and status codes.
 
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
@@ -101,17 +78,6 @@ class CourseControllerTest {
         mockMvc.perform(get("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
                 .andExpect(status().isOk());
-    }
-
-    @Test
-    void updateCourse_asStudent_returns403() throws Exception {
-        mockMvc.perform(put("/api/courses/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(courseService);
     }
 
     @Test

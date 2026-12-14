@@ -1,5 +1,6 @@
 package be.winx.lms_backend.course.mcp;
 
+import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.course.api.CourseMapper;
 import be.winx.lms_backend.course.api.dto.CourseDto;
 import be.winx.lms_backend.course.service.CourseService;
@@ -7,14 +8,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * MCP tools for courses: the AI-assistant counterpart of {@code CourseController}.
- * As thin as the controller: log, call the service, map to the existing DTO.
+ * <p>
+ * As thin as the controller: log, call the service, map to the existing DTO. There is deliberately
+ * <b>no role check here</b>: {@link CourseService} decides who may do what, for REST and MCP alike.
+ * When the service refuses, it throws an exception, which the MCP server returns to the client as a
+ * tool result with {@code isError: true}.
  */
 @Component
 public class CourseTools {
@@ -23,10 +29,12 @@ public class CourseTools {
 
     private final CourseService courseService;
     private final CourseMapper courseMapper;
+    private final CurrentUser currentUser;
 
-    public CourseTools(CourseService courseService, CourseMapper courseMapper) {
+    public CourseTools(CourseService courseService, CourseMapper courseMapper, CurrentUser currentUser) {
         this.courseService = courseService;
         this.courseMapper = courseMapper;
+        this.currentUser = currentUser;
     }
 
     @McpTool(name = "list_courses",
@@ -35,10 +43,44 @@ public class CourseTools {
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
                     openWorldHint = false))
     public List<CourseDto> listCourses() {
-        log.info("MCP list_courses called by keycloakId={}",
-                SecurityContextHolder.getContext().getAuthentication().getName());
+        log.info("MCP list_courses called by keycloakId={}", currentUser.keycloakId());
         return courseService.getCourses().stream()
                 .map(courseMapper::toDto)
                 .toList();
+    }
+
+    @McpTool(name = "get_course",
+            description = "Get one course by its id. Returns the course's id and name.",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public CourseDto getCourse(
+            @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
+            UUID courseId) {
+        log.info("MCP get_course called for courseId={} by keycloakId={}", courseId, currentUser.keycloakId());
+        return courseMapper.toDto(courseService.getCourse(courseId));
+    }
+
+    @McpTool(name = "create_course",
+            description = "Create a new, empty course. Only coaches may do this. Returns the new course's id and name.",
+            annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false,
+                    openWorldHint = false))
+    public CourseDto createCourse(
+            @McpToolParam(description = "The name of the course, at most 255 characters.", required = true)
+            String name) {
+        log.info("MCP create_course called by keycloakId={}", currentUser.keycloakId());
+        return courseMapper.toDto(courseService.createCourse(name));
+    }
+
+    @McpTool(name = "rename_course",
+            description = "Give an existing course a new name. Only coaches may do this. Returns the renamed course.",
+            annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public CourseDto renameCourse(
+            @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
+            UUID courseId,
+            @McpToolParam(description = "The new name of the course, at most 255 characters.", required = true)
+            String name) {
+        log.info("MCP rename_course called for courseId={} by keycloakId={}", courseId, currentUser.keycloakId());
+        return courseMapper.toDto(courseService.renameCourse(courseId, name));
     }
 }

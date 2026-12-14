@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,6 +58,40 @@ class McpEndpointE2ETest extends E2ETestBase {
                         status().isOk(),
                         jsonPath("$.result.isError").value(false),
                         jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("Java Fundamentals")));
+    }
+
+    @Test
+    void coach_canCreateCourseThroughMcp() throws Exception {
+        String token = bearerTokenFor(UUID.randomUUID(), "coach");
+
+        call(token, rpc(1, "tools/call", """
+                {"name": "create_course", "arguments": {"name": "Java Fundamentals"}}
+                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.isError").value(false));
+
+        assertThat(courseRepository.findAll())
+                .extracting(Course::getName)
+                .containsExactly("Java Fundamentals");
+    }
+
+    /**
+     * The role check lives in CourseService. Over MCP, its AccessDeniedException must come back
+     * to the client as a tool error, and nothing may be created.
+     */
+    @Test
+    void student_cannotCreateCourseThroughMcp() throws Exception {
+        String token = bearerTokenFor(UUID.randomUUID(), "student");
+
+        call(token, rpc(1, "tools/call", """
+                {"name": "create_course", "arguments": {"name": "Java Fundamentals"}}
+                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.result.isError").value(true));
+
+        assertThat(courseRepository.findAll()).isEmpty();
     }
 
     private ResultActions call(String token, String body) throws Exception {
