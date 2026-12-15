@@ -22,4 +22,23 @@ public interface ClassGroupRepository extends JpaRepository<ClassGroup, UUID> {
             """)
     List<ClassGroup> findAllByStudentIdAndCourseIdOrderByName(@Param("studentId") UUID studentId,
                                                               @Param("courseId") UUID courseId);
+
+    /**
+     * The classes that follow a codelab: those whose course contains it through
+     * course → module → sub-module → codelab (the same path as {@code CodelabRepository#existsByIdAndClassGroupId}).
+     * A codelab in two sub-modules of the same course gives each class only once, thanks to {@code exists}.
+     */
+    @Query("""
+            select cg
+            from ClassGroup cg
+            where exists (
+                select 1
+                from SubmoduleCodelab sc
+                join ModuleSubmodule ms on ms.submodule = sc.submodule
+                join CourseModule cm on cm.module = ms.module
+                where sc.codelab.id = :codelabId
+                  and cm.course = cg.course)
+            order by cg.name
+            """)
+    List<ClassGroup> findAllFollowingCodelabOrderByName(@Param("codelabId") UUID codelabId);
 }
