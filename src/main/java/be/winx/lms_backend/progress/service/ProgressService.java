@@ -19,6 +19,8 @@ import java.util.UUID;
 
 /**
  * The progress of students on codelabs (PRO-1 to PRO-4, see docs/domain-rules.md §6).
+ * Only students have progress. A user with both the coach and the student role in Keycloak
+ * is a coach (see TokenClaims.role), so the role checks exclude coaches explicitly.
  */
 @Service
 @Transactional(readOnly = true)
@@ -47,7 +49,7 @@ public class ProgressService {
      * shows in every course that uses this codelab.
      */
     @Transactional
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and !hasRole('COACH')")
     public CodelabProgress updateStatus(UUID userKeycloakId, UUID courseId, UUID codelabId, ProgressStatus status) {
         log.info("updateStatus called by keycloakId={} for courseId={} and codelabId={}", userKeycloakId, courseId, codelabId);
 
@@ -70,7 +72,7 @@ public class ProgressService {
     /**
      * The calling student's progress on a course of one of their classes, on every level.
      */
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and !hasRole('COACH')")
     public CourseProgress getMyCourseProgress(UUID userKeycloakId, UUID courseId) {
         log.info("getMyCourseProgress called by keycloakId={} for courseId={}", userKeycloakId, courseId);
 
