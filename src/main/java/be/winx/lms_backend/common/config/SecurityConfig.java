@@ -82,6 +82,7 @@ public class SecurityConfig {
      */
     @Bean
     CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins}") String[] allowedOrigins,
             @Value("${app.cors.mcp-allowed-origins:}") String[] mcpAllowedOrigins) {
         CorsConfiguration mcp = new CorsConfiguration();
         mcp.setAllowedOrigins(Arrays.stream(mcpAllowedOrigins).filter(origin -> !origin.isBlank()).toList());
@@ -91,7 +92,7 @@ public class SecurityConfig {
         mcp.setExposedHeaders(List.of(HttpHeaders.WWW_AUTHENTICATE));
 
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOrigins(List.of("http://localhost:4200"));
+        cfg.setAllowedOrigins(Arrays.stream(allowedOrigins).filter(origin -> !origin.isBlank()).toList());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
 
