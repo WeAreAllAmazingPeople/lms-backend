@@ -29,10 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, CourseMapper.class})
 class CourseControllerTest {
 
-    private static final String VALID_BODY = """
-            {"name": "Java Fundamentals"}
-            """;
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -41,6 +37,9 @@ class CourseControllerTest {
 
     @MockitoBean
     private CourseAccessService courseAccessService;
+
+    // The controller turns the token's subject into a UUID, so it must be one (the default subject is "user").
+    private static final String USER_ID = UUID.randomUUID().toString();
 
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
@@ -69,9 +68,6 @@ class CourseControllerTest {
 
         verifyNoInteractions(courseService);
     }
-
-    /** GET /api/courses reads the user's id from the token's subject: it must be a UUID. */
-    private static final String USER_ID = UUID.randomUUID().toString();
 
     @Test
     void getCourses_asStudent_returns200() throws Exception {

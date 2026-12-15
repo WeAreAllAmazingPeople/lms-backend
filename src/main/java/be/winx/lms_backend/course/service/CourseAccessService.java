@@ -15,6 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Which courses a user may see. The role check is here and not in {@code CourseController}, so that every
+ * caller of this service (REST and MCP alike) gets it.
+ */
 @Service
 @Transactional(readOnly = true)
 public class CourseAccessService {

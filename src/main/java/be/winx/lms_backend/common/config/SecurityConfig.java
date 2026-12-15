@@ -1,7 +1,9 @@
 package be.winx.lms_backend.common.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,6 +15,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +29,9 @@ import java.util.stream.Collectors;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http,
+                                    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri)
+            throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
@@ -34,7 +39,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/openapi/**", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/api/health").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter())));
+                .oauth2ResourceServer(o -> o
+                        .jwt(j -> j.jwtAuthenticationConverter(converter()))
+                        // RFC 9728, used by MCP clients to find out where to log in. Spring Security already serves
+                        // /.well-known/oauth-protected-resource (before authentication) and points to it from the
+                        // WWW-Authenticate header of every 401; we only add our Keycloak realm as the authorization
+                        // server. No mTLS-bound tokens: Keycloak issues plain bearer tokens.
+                        .protectedResourceMetadata(m -> m.protectedResourceMetadataCustomizer(metadata -> metadata
+                                .authorizationServer(issuerUri)
+                                .tlsClientCertificateBoundAccessTokens(false))));
         return http.build();
     }
 
@@ -55,13 +68,30 @@ public class SecurityConfig {
         return c;
     }
 
+    /**
+     * @param mcpAllowedOrigins browser origins that may call the MCP endpoint, such as MCP Inspector
+     *                          ({@code http://localhost:6274}) during development. Empty by default:
+     *                          AI hosts call the endpoint server-side and need no CORS.
+     */
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.mcp-allowed-origins:}") String[] mcpAllowedOrigins) {
+        CorsConfiguration mcp = new CorsConfiguration();
+        mcp.setAllowedOrigins(Arrays.stream(mcpAllowedOrigins).filter(origin -> !origin.isBlank()).toList());
+        mcp.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        mcp.setAllowedHeaders(List.of("*"));
+        // A browser client must read the 401's WWW-Authenticate header to discover the login flow.
+        mcp.setExposedHeaders(List.of(HttpHeaders.WWW_AUTHENTICATE));
+
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(List.of("http://localhost:4200"));
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
+
+        // The first matching pattern wins, so the MCP paths must be registered before "/**".
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/mcp", mcp);
+        source.registerCorsConfiguration("/.well-known/**", mcp);
         source.registerCorsConfiguration("/**", cfg);
         return source;
     }
