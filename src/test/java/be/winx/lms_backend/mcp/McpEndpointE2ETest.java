@@ -58,10 +58,14 @@ class McpEndpointE2ETest extends E2ETestBase {
                         jsonPath("$.authorization_servers[0]").value(keycloakIssuer));
     }
 
+    /**
+     * The MCP happy path: initialize, list the tools, call one. A coach, because a coach sees every course;
+     * which courses a student sees is tested in CourseAccessServiceTest and CourseVisibilityE2ETest.
+     */
     @Test
-    void student_canInitializeListToolsAndListCourses() throws Exception {
+    void coach_canInitializeListToolsAndListCourses() throws Exception {
         courseRepository.save(new Course("Java Fundamentals"));
-        String token = bearerTokenFor(UUID.randomUUID(), "student");
+        String token = bearerTokenFor(UUID.randomUUID(), "coach");
 
         call(token, rpc(1, "initialize", """
                 {"protocolVersion": "2025-06-18", "capabilities": {},

@@ -44,7 +44,6 @@ public class CourseController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public List<CourseDto> getCourses(@AuthenticationPrincipal Jwt jwt) {
         log.info("GET /api/courses called by keycloakId={}", jwt.getSubject());
@@ -54,7 +53,6 @@ public class CourseController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public CourseDto getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         log.info("GET /api/courses/{} called by keycloakId={}", id, jwt.getSubject());
