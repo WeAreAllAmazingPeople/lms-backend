@@ -3,6 +3,9 @@ package be.winx.lms_backend.course;
 import be.winx.lms_backend.common.E2ETestBase;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
+import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.User;
+import be.winx.lms_backend.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,10 +30,19 @@ class CourseCreationE2ETest extends E2ETestBase {
     @Autowired
     private CourseRepository courseRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    /** The course reads look the user up in the database (coach or student?), so the coach must exist there. */
+    private String coachToken() {
+        User coach = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        return bearerTokenFor(coach.getKeycloakId(), "coach");
+    }
+
     @Test
     void coach_canCreateCourse() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/courses")
-                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach"))
+                        .header(HttpHeaders.AUTHORIZATION, coachToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Java Fundamentals"}
@@ -49,7 +61,7 @@ class CourseCreationE2ETest extends E2ETestBase {
     @Test
     void coach_canCreateCourseAndSeeItInTheList() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/courses")
-                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach"))
+                        .header(HttpHeaders.AUTHORIZATION, coachToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Java Fundamentals"}
@@ -65,7 +77,7 @@ class CourseCreationE2ETest extends E2ETestBase {
         assertThat(saved.getName()).isEqualTo("Java Fundamentals");
 
         mockMvc.perform(get("/api/courses")
-                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach")))
+                        .header(HttpHeaders.AUTHORIZATION, coachToken()))
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$[?(@.id == '%s')].name", id).value("Java Fundamentals"));

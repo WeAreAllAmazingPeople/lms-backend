@@ -3,6 +3,7 @@ package be.winx.lms_backend.class_group.api;
 import be.winx.lms_backend.class_group.api.dto.ClassGroupDto;
 import be.winx.lms_backend.class_group.api.dto.ClassGroupOverviewDto;
 import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
+import be.winx.lms_backend.class_group.domain.request.LinkCourseRequest;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -55,7 +56,6 @@ public class ClassGroupController {
                 .toList();
     }
 
-
     @GetMapping(path = "/mine", produces = "application/json")
     @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.OK)
@@ -76,5 +76,16 @@ public class ClassGroupController {
 
         // service does the "member of this class" check.
         return classGroupMapper.toOverviewDto(classGroupService.getClassGroupOverview(keycloakIdOf(jwt), classGroupId));
+    }
+
+    @PutMapping(path = "/{classGroupId}/course", consumes = "application/json")
+    @PreAuthorize("hasRole('COACH')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId,
+                           @Valid @RequestBody LinkCourseRequest linkCourseRequest) {
+        log.info("PUT /class-groups/{}/course called by keycloakId={}", classGroupId, jwt.getSubject());
+
+        // service does the "coach of this class" check.
+        classGroupService.linkCourse(keycloakIdOf(jwt), classGroupId, linkCourseRequest.courseId());
     }
 }

@@ -93,6 +93,20 @@ public class CodelabService {
         return codelabRepository.findAllBySubmoduleIdOrderByPosition(submoduleId);
     }
 
+    /**
+     * The codelabs of one submodule of a course, in the order of that submodule.
+     * A submodule that is not part of this course is reported as not found, so a student cannot
+     * read codelabs of other courses.
+     */
+    public List<Codelab> getCodelabsForCourseSubmodule(UUID userKeycloakId, UUID courseId, UUID submoduleId) {
+        log.info("getCodelabsForCourseSubmodule called for keycloakId={}, courseId={} and submoduleId={}",
+                userKeycloakId, courseId, submoduleId);
+
+        submoduleService.getSubmoduleForCourse(userKeycloakId, courseId, submoduleId);
+
+        return codelabRepository.findAllBySubmoduleIdOrderByPosition(submoduleId);
+    }
+
     public List<Codelab> getCodelabsForCourse(UUID userKeycloakId, UUID courseId) {
         log.info("getCodelabsForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
 
