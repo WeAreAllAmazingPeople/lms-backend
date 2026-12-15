@@ -41,10 +41,7 @@ public class ClassGroupController {
     public List<ClassGroupDto> getAllClassGroups() {
         log.info("GET /class-groups called");
 
-        return classGroupService.getAllClassGroups()
-                .stream()
-                .map(classGroupMapper::toDto)
-                .toList();
+        return classGroupMapper.toDto(classGroupService.getAllClassGroups());
     }
 
     @GetMapping(path = "/mine", produces = "application/json")
@@ -52,10 +49,7 @@ public class ClassGroupController {
     public List<ClassGroupDto> getMyClassGroups() {
         log.info("GET /class-groups/mine called");
 
-        return classGroupService.getMyClassGroups()
-                .stream()
-                .map(classGroupMapper::toDto)
-                .toList();
+        return classGroupMapper.toDto(classGroupService.getMyClassGroups());
     }
 
     @GetMapping(path = "/{classGroupId}", produces = "application/json")
