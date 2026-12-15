@@ -53,11 +53,33 @@ public class ClassGroupService {
             throw new ConflictException("A class-group with name " + createClassGroupRequest.name() + " already exists.");
         }
 
-        ClassGroup createdClassGroup = classGroupRepository.save(new ClassGroup(createClassGroupRequest.name(), coach));
+        ClassGroup classGroup = new ClassGroup(createClassGroupRequest.name(), coach);
+        if (createClassGroupRequest.courseId() != null) {
+            classGroup.linkCourse(courseService.getCourse(createClassGroupRequest.courseId()));
+        }
+        ClassGroup createdClassGroup = classGroupRepository.save(classGroup);
+
 
         log.info("New class group {} created", createdClassGroup.getId());
 
         return createdClassGroup;
+    }
+
+    // @Transactional here, not readonly, and Hibernate will save automatically
+    @Transactional
+    public void linkCourse(UUID userKeycloakId, UUID classGroupId, UUID courseId) {
+        log.info("linkCourse called for keycloakId={}, classGroupId={} and courseId={}", userKeycloakId, classGroupId, courseId);
+
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+        ClassGroup classGroup = getClassGroupById(classGroupId);
+
+        if (!classGroup.hasCoach(user)) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not a coach of classGroup with id=" + classGroupId + ".");
+        }
+
+        classGroup.linkCourse(courseService.getCourse(courseId));
+
+        log.info("Course {} linked to class group {}", courseId, classGroupId);
     }
 
     public ClassGroup getClassGroupById(UUID classGroupId) {
