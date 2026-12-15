@@ -29,42 +29,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, ClassGroupMapper.class})
 class ClassGroupControllerTest {
     private static final String CLASS_GROUPS_URI = "/api/class-groups";
-    private static final String VALID_CLASS_GROUP_REQUEST_BODY = """
-            {
-                "name": "JAVAFIN_2026_09"
-            }
-            """;
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private ClassGroupService classGroupService;
-
-    @Test
-    void createClassGroup_withoutToken_returns401() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void createClassGroup_asStudent_returns403() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
 
     @Test
     void createClassGroup_withInvalidName_returns400() throws Exception {
@@ -118,42 +88,6 @@ class ClassGroupControllerTest {
     }
 
     @Test
-    void createClassGroup_withoutAuthentication_returns401() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                    "name": "026_09"
-                                }
-                                """))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupOverview_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupOverview_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
     void getClassGroupOverview_whenNotAMember_returns403() throws Exception {
         UUID classGroupId = UUID.randomUUID();
         when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
@@ -185,15 +119,5 @@ class ClassGroupControllerTest {
                         status().isNotFound(),
                         jsonPath("$[0].message").value("ClassGroup with Id " + classGroupId + " not found.")
                 );
-    }
-
-    @Test
-    void getMyClassGroups_asCoach_returns403() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/mine")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
     }
 }

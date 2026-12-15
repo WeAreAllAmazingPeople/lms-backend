@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +33,6 @@ public class ClassGroupController {
         return UUID.fromString(jwt.getSubject());
     }
 
-    @PreAuthorize("hasRole('COACH')")
     @PostMapping(consumes = "application/json", produces = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
     public ClassGroupDto createGroupClass(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateClassGroupRequest createClassGroupRequest) {
@@ -44,7 +42,6 @@ public class ClassGroupController {
     }
 
     @GetMapping(produces = "application/json")
-    @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public List<ClassGroupDto> getAllClassGroups(@AuthenticationPrincipal Jwt jwt) {
         log.info("GET /class-groups called by keycloakId={}", jwt.getSubject());
@@ -55,9 +52,7 @@ public class ClassGroupController {
                 .toList();
     }
 
-
     @GetMapping(path = "/mine", produces = "application/json")
-    @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public List<ClassGroupDto> getMyClassGroups(@AuthenticationPrincipal Jwt jwt) {
         log.info("GET /class-groups/mine called by keycloakId={}", jwt.getSubject());
@@ -69,7 +64,6 @@ public class ClassGroupController {
     }
 
     @GetMapping(path = "/{classGroupId}", produces = "application/json")
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public ClassGroupOverviewDto getClassGroupOverview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId) {
         log.info("GET /class-groups/{} called by keycloakId={}", classGroupId, jwt.getSubject());

@@ -8,11 +8,11 @@ import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
-import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,14 +40,11 @@ public class ClassGroupService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('COACH')")
     public ClassGroup createClassGroup(UUID userKeycloakId, CreateClassGroupRequest createClassGroupRequest) {
         log.info("createClassGroup called for keycloakId={}", userKeycloakId);
 
         User coach = userService.getUserByKeycloakId(userKeycloakId);
-
-        if (!coach.hasRole(Role.COACH)) {
-            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not allowed to create a class group.");
-        }
 
         if (classGroupRepository.existsByName(createClassGroupRequest.name())) {
             throw new ConflictException("A class-group with name " + createClassGroupRequest.name() + " already exists.");
@@ -60,6 +57,7 @@ public class ClassGroupService {
         return createdClassGroup;
     }
 
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public ClassGroup getClassGroupById(UUID classGroupId) {
         log.info("getClassGroupById called for classGroupId={}", classGroupId);
 
@@ -67,12 +65,14 @@ public class ClassGroupService {
                 .orElseThrow(() -> NotFoundException.classGroupNotFound(classGroupId));
     }
 
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public List<ClassGroup> getAllClassGroups() {
         log.info("getAllClassGroups called");
 
         return classGroupRepository.findAll();
     }
 
+    @PreAuthorize("hasRole('STUDENT')")
     public List<ClassGroup> getMyClassGroups(UUID userKeycloakId) {
         log.info("getMyClassGroups called for keycloakId={}", userKeycloakId);
 
@@ -81,6 +81,7 @@ public class ClassGroupService {
         return enrollmentRepository.findClassGroupsByStudentId(student.getId());
     }
 
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public ClassGroupOverview getClassGroupOverview(UUID userKeycloakId, UUID classGroupId) {
         log.info("getClassGroupOverview called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
 
@@ -107,6 +108,7 @@ public class ClassGroupService {
      * Coaches get every class of the course, students only the ones they are enrolled in
      * (docs/domain-rules.md §8).
      */
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public List<ClassGroup> getClassGroupsForCourse(UUID userKeycloakId, UUID courseId) {
         log.info("getClassGroupsForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
 

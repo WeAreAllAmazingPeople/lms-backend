@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST endpoints for courses. Only translates HTTP to Java and back (validation, status codes, DTOs):
- * who may do what is decided in {@link CourseService}, so the MCP tools get the same checks.
+ * REST endpoints for courses. Translates HTTP to Java and back (validation, status codes, DTOs):
+ * who may do what is decided in {@link CourseService}.
  */
 @RestController
 @RequestMapping(path = "/api/courses")

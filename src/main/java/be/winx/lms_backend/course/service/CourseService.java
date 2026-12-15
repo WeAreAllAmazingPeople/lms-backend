@@ -16,10 +16,7 @@ import java.util.UUID;
  * Courses: the rules for creating, reading and renaming them, including <b>who may do it</b>.
  * <p>
  * Authorization lives here and not in the controller, because both {@code CourseController} (REST)
- * and {@code CourseTools} (MCP) call this service. A check in the controller would not protect the
- * MCP path. {@code @PreAuthorize} works on any Spring bean: Spring wraps this service in a proxy that
- * evaluates the expression against the caller's token and throws {@code AccessDeniedException}
- * before the method runs when it fails.
+ * and {@code CourseTools} (MCP) call this service.
  */
 @Service
 @Transactional(readOnly = true)
@@ -61,9 +58,6 @@ public class CourseService {
     public Course renameCourse(UUID id, String name) {
         log.info("renameCourse called for id={}", id);
 
-        // A call on 'this' does not go through the Spring proxy, so getCourse's @PreAuthorize is NOT
-        // checked here. That is fine: this method's own check (COACH) is stricter. Never rely on the
-        // annotation of a method you call from inside the same class.
         Course course = this.getCourse(id);
         course.rename(name);
         log.info("Course {} renamed", id);

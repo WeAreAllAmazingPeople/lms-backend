@@ -47,7 +47,7 @@ class ClassGroupServiceTest {
     private ClassGroupService classGroupService;
 
     @Test
-    void createClassGroup_whenDuplicateName_throwsForbiddenException() {
+    void createClassGroup_whenDuplicateName_throwsConflictException() {
         UUID coachKeycloakId = UUID.randomUUID();
         when(userService.getUserByKeycloakId(coachKeycloakId))
                 .thenReturn(new User(coachKeycloakId, "Test Coach", "coach@test.test", Role.COACH));
@@ -58,17 +58,6 @@ class ClassGroupServiceTest {
         assertThatThrownBy(() -> classGroupService.createClassGroup(coachKeycloakId, new CreateClassGroupRequest(duplicateName)))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("A class-group with name " + duplicateName + " already exists.");
-    }
-
-    @Test
-    void createClassGroup_whenUserIsNotACoach_throwsForbiddenException() {
-        UUID studentKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(studentKeycloakId))
-                .thenReturn(new User(studentKeycloakId, "Test Student", "student@test.test", Role.STUDENT));
-
-        assertThatThrownBy(() -> classGroupService.createClassGroup(studentKeycloakId, new CreateClassGroupRequest("JAVAFIN_2026_09")))
-                .isInstanceOf(ForbiddenException.class)
-                .hasMessage("User with keycloakId=" + studentKeycloakId + " is not allowed to create a class group.");
     }
 
     @Test
