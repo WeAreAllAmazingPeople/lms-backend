@@ -1,5 +1,6 @@
 package be.winx.lms_backend.module.service;
 
+import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.service.CourseService;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -86,6 +88,31 @@ class ModuleServiceTest {
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(enrollmentService, moduleRepository);
+    }
+
+    @Test
+    void getModuleForCourse_whenModuleIsNotInCourse_throwsNotFoundException() {
+        UUID courseId = UUID.randomUUID();
+        UUID moduleId = UUID.randomUUID();
+        when(courseModuleRepository.existsById(new CourseModuleId(courseId, moduleId))).thenReturn(false);
+
+        assertThatThrownBy(() -> moduleService.getModuleForCourse(UUID.randomUUID(), courseId, moduleId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(moduleRepository);
+    }
+
+    @Test
+    void getModuleForCourse_whenUserMayNotViewCourse_throwsForbiddenBeforeLookingForTheModule() {
+        UUID userKeycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        doThrow(new ForbiddenException("Not allowed to view this course"))
+                .when(enrollmentService).assertCanViewCourse(userKeycloakId, courseId);
+
+        assertThatThrownBy(() -> moduleService.getModuleForCourse(userKeycloakId, courseId, UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(courseModuleRepository, moduleRepository);
     }
 
     @Test

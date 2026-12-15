@@ -3,6 +3,7 @@ package be.winx.lms_backend.class_group.service;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
+import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
@@ -42,6 +43,9 @@ class ClassGroupServiceTest {
 
     @Mock
     private CourseService courseService;
+
+    @Mock
+    private CodelabRepository codelabRepository;
 
     @InjectMocks
     private ClassGroupService classGroupService;
@@ -151,6 +155,27 @@ class ClassGroupServiceTest {
         assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(UUID.randomUUID(), courseId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Course with Id " + courseId + " not found.");
+        verifyNoInteractions(classGroupRepository);
+    }
+
+    @Test
+    void getClassGroupsForCodelab_returnsEveryClassThatFollowsTheCodelab() {
+        UUID codelabId = UUID.randomUUID();
+        List<ClassGroup> classGroups = List.of(savedClassGroup(savedUser(Role.COACH)));
+        when(codelabRepository.existsById(codelabId)).thenReturn(true);
+        when(classGroupRepository.findAllFollowingCodelabOrderByName(codelabId)).thenReturn(classGroups);
+
+        assertThat(classGroupService.getClassGroupsForCodelab(codelabId)).isEqualTo(classGroups);
+    }
+
+    @Test
+    void getClassGroupsForCodelab_whenCodelabDoesNotExist_throwsNotFoundException() {
+        UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.existsById(codelabId)).thenReturn(false);
+
+        assertThatThrownBy(() -> classGroupService.getClassGroupsForCodelab(codelabId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Codelab with Id " + codelabId + " not found.");
         verifyNoInteractions(classGroupRepository);
     }
 

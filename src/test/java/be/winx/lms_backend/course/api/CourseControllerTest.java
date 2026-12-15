@@ -1,6 +1,8 @@
 package be.winx.lms_backend.course.api;
 
 import be.winx.lms_backend.common.config.SecurityConfig;
+import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.course.service.CourseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -25,14 +29,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, CourseMapper.class})
 class CourseControllerTest {
 
+    private static final String VALID_BODY = """
+            {"name": "Java Fundamentals"}
+            """;
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private CourseService courseService;
 
-    // Who may call which endpoint is checked in CourseService (see CourseServiceAuthorizationTest).
-    // Here the service is a mock, so this class only tests the web layer: validation and status codes.
+    @MockitoBean
+    private CourseAccessService courseAccessService;
 
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
@@ -62,21 +70,24 @@ class CourseControllerTest {
         verifyNoInteractions(courseService);
     }
 
+    /** GET /api/courses reads the user's id from the token's subject: it must be a UUID. */
+    private static final String USER_ID = UUID.randomUUID().toString();
+
     @Test
     void getCourses_asStudent_returns200() throws Exception {
-        when(courseService.getCourses()).thenReturn(List.of());
+        when(courseAccessService.getVisibleCourses(any())).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                        .with(jwt().jwt(token -> token.subject(USER_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isOk());
     }
 
     @Test
     void getCourses_asCoach_returns200() throws Exception {
-        when(courseService.getCourses()).thenReturn(List.of());
+        when(courseAccessService.getVisibleCourses(any())).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
+                        .with(jwt().jwt(token -> token.subject(USER_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
                 .andExpect(status().isOk());
     }
 
@@ -106,5 +117,16 @@ class CourseControllerTest {
                         jsonPath("$[0].field").value("name"));
 
         verifyNoInteractions(courseService);
+    }
+
+    @Test
+    void getCourse_asStudentOutsideTheCourse_returns403() throws Exception {
+        UUID courseId = UUID.randomUUID();
+        when(courseAccessService.getVisibleCourse(any(), eq(courseId)))
+                .thenThrow(new ForbiddenException("not allowed"));
+
+        mockMvc.perform(get("/api/courses/{id}", courseId)
+                        .with(jwt().jwt(token -> token.subject(USER_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
     }
 }

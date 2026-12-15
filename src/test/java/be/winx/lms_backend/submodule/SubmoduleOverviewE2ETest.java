@@ -29,8 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy paths for reading submodules: the submodules of a module, the submodules of a course, the
- * coach's submodule library, and a single submodule (through its course or by id).
+ * Happy paths for reading submodules: the submodules of a module, the submodules of a course (all
+ * of them or those of one module), the coach's submodule library, and a single submodule (through
+ * its course or by id).
  */
 class SubmoduleOverviewE2ETest extends E2ETestBase {
 
@@ -108,6 +109,41 @@ class SubmoduleOverviewE2ETest extends E2ETestBase {
                         jsonPath("$[0].name").value("Generics"),
                         jsonPath("$[1].id").value(streams.getId().toString()),
                         jsonPath("$[1].name").value("Streams"));
+    }
+
+    @Test
+    void student_canGetSubmodulesOfOneModuleOfCourseOfTheirClass_inModuleOrder() throws Exception {
+        User coach = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        User student = userRepository.save(new User(UUID.randomUUID(), "Student", "student-" + UUID.randomUUID() + "@test.test", Role.STUDENT));
+
+        Course course = courseRepository.save(new Course("Java 2026"));
+        LearningModule fundamentals = moduleRepository.save(new LearningModule("Java Fundamentals"));
+        LearningModule advanced = moduleRepository.save(new LearningModule("Advanced Java"));
+        courseModuleRepository.save(new CourseModule(course, fundamentals, 0));
+        courseModuleRepository.save(new CourseModule(course, advanced, 1));
+
+        Submodule streams = submoduleRepository.save(new Submodule("Streams"));
+        Submodule generics = submoduleRepository.save(new Submodule("Generics"));
+        Submodule records = submoduleRepository.save(new Submodule("Records"));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(fundamentals, streams, 0));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(fundamentals, generics, 1));
+        moduleSubmoduleRepository.save(new ModuleSubmodule(advanced, records, 0)); // other module: not listed
+
+        ClassGroup classGroup = new ClassGroup("CLASS_" + UUID.randomUUID(), coach);
+        classGroup.linkCourse(course);
+        classGroupRepository.save(classGroup);
+        enrollmentRepository.save(new Enrollment(student, classGroup));
+
+        mockMvc.perform(get("/api/courses/{courseId}/submodules", course.getId())
+                        .param("moduleId", fundamentals.getId().toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(student.getKeycloakId(), "student")))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].id").value(streams.getId().toString()),
+                        jsonPath("$[0].name").value("Streams"),
+                        jsonPath("$[1].id").value(generics.getId().toString()),
+                        jsonPath("$[1].name").value("Generics"));
     }
 
     @Test

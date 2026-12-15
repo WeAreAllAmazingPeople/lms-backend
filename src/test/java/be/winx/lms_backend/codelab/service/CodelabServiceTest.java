@@ -97,6 +97,20 @@ class CodelabServiceTest {
     }
 
     @Test
+    void getCodelabsForCourseSubmodule_whenSubmoduleIsNotInCourse_throwsNotFoundException() {
+        UUID userKeycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID submoduleId = UUID.randomUUID();
+        when(submoduleService.getSubmoduleForCourse(userKeycloakId, courseId, submoduleId))
+                .thenThrow(NotFoundException.submoduleNotFound(submoduleId));
+
+        assertThatThrownBy(() -> codelabService.getCodelabsForCourseSubmodule(userKeycloakId, courseId, submoduleId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(codelabRepository);
+    }
+
+    @Test
     void getCodelabsForCourse_whenCourseDoesNotExist_throwsNotFoundException() {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));

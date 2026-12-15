@@ -49,6 +49,15 @@ class CourseModuleControllerTest {
     }
 
     @Test
+    void getModuleForCourse_asAdmin_returns403() throws Exception {
+        mockMvc.perform(get(LINK_PATH, UUID.randomUUID(), UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
     void linkModule_asStudent_returns403() throws Exception {
         mockMvc.perform(put(LINK_PATH, UUID.randomUUID(), UUID.randomUUID())
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))

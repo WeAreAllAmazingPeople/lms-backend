@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy paths for listing modules: the modules of a course (COU-3) and the coach's module library.
+ * Happy paths for reading modules: the modules of a course (COU-3), one module of a course and the
+ * coach's module library.
  */
 class ModuleOverviewE2ETest extends E2ETestBase {
 
@@ -70,6 +71,26 @@ class ModuleOverviewE2ETest extends E2ETestBase {
                         jsonPath("$[0].name").value("Spring Boot"),
                         jsonPath("$[1].id").value(fundamentals.getId().toString()),
                         jsonPath("$[1].name").value("Java Fundamentals"));
+    }
+
+    @Test
+    void student_canGetOneModuleOfCourseOfTheirClass() throws Exception {
+        User coach = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        User student = userRepository.save(new User(UUID.randomUUID(), "Student", "student-" + UUID.randomUUID() + "@test.test", Role.STUDENT));
+        Course course = courseRepository.save(new Course("Java"));
+        ClassGroup classGroup = new ClassGroup("CLASS_" + UUID.randomUUID(), coach);
+        classGroup.linkCourse(course);
+        classGroupRepository.save(classGroup);
+        enrollmentRepository.save(new Enrollment(student, classGroup));
+        LearningModule fundamentals = moduleRepository.save(new LearningModule("Java Fundamentals"));
+        courseModuleRepository.save(new CourseModule(course, fundamentals, 0));
+
+        mockMvc.perform(get("/api/courses/{courseId}/modules/{moduleId}", course.getId(), fundamentals.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(student.getKeycloakId(), "student")))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.id").value(fundamentals.getId().toString()),
+                        jsonPath("$.name").value("Java Fundamentals"));
     }
 
     @Test
