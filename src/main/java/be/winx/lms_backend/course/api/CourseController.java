@@ -9,7 +9,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * REST endpoints for courses. Only translates HTTP to Java and back (validation, status codes, DTOs):
+ * who may do what is decided in {@link CourseService}, so the MCP tools get the same checks.
+ */
 @RestController
 @RequestMapping(path = "/api/courses")
 public class CourseController {
@@ -34,7 +37,6 @@ public class CourseController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
     public CourseDto createCourse(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateCourseRequest createCourse) {
         log.info("POST /api/courses called by keycloakId={}", jwt.getSubject());
@@ -42,7 +44,6 @@ public class CourseController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public List<CourseDto> getCourses(@AuthenticationPrincipal Jwt jwt) {
         log.info("GET /api/courses called by keycloakId={}", jwt.getSubject());
@@ -52,7 +53,6 @@ public class CourseController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
     public CourseDto getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         log.info("GET /api/courses/{} called by keycloakId={}", id, jwt.getSubject());
@@ -60,7 +60,6 @@ public class CourseController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.OK)
     public CourseDto updateCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                   @Valid @RequestBody UpdateCourseRequest updateCourseRequest) {

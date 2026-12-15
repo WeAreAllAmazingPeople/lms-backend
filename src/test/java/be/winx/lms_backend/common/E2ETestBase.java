@@ -88,6 +88,8 @@ public abstract class E2ETestBase {
         Jwt jwt = Jwt.withTokenValue(tokenValue)
                 .header("alg", "none")
                 .subject(keycloakId.toString())
+                .claim("display_name", role + " " + keycloakId)
+                .claim("email", keycloakId + "@test.test")
                 .claim("realm_access", Map.of("roles", List.of(role)))
                 .build();
 

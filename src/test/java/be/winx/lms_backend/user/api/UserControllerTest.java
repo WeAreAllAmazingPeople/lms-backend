@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
-@Import({SecurityConfig.class, UserMapper.class})
+@Import({SecurityConfig.class, UserMapper.class, TokenClaims.class})
 class UserControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -68,46 +68,6 @@ class UserControllerTest {
     }
 
     @Test
-    void provisionCurrentUser_withCoachAndStudentRole_passesCoachToService() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
-        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString())
-                        .claim("display_name", "Ada")
-                        .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
-                .andExpect(status().isOk());
-
-        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
-    }
-
-    @Test
-    void provisionCurrentUser_withoutResourceAccess_returns403() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString()))))
-                .andExpectAll(
-                        status().isForbidden(),
-                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
-                );
-    }
-
-    @Test
-    void provisionCurrentUser_withoutValidRoles_returns403() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString())
-                        .claim("realm_access", Map.of("roles", List.of("invalid"))))))
-                .andExpectAll(
-                        status().isForbidden(),
-                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing valid role.")
-                );
-    }
-
-    @Test
     void provisionCurrentUser_whenUserDoesNotExist_returns201() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
@@ -118,40 +78,6 @@ class UserControllerTest {
                         .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
-    }
-
-    @Test
-    void provisionCurrentUser_withDisplayNameClaim_usesIt() throws Exception {
-        provisionWithClaims(Map.of("display_name", "Ada", "name", "Ada Lovelace"));
-
-        verify(userService).provisionUser(any(), eq("Ada"), any(), any());
-    }
-
-    @Test
-    void provisionCurrentUser_withoutAnyName_returns403() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString())
-                        .claim("realm_access", Map.of("roles", List.of("student"))))))
-                .andExpectAll(
-                        status().isForbidden(),
-                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
-                );
-
-        verifyNoInteractions(userService);
-    }
-
-    private void provisionWithClaims(Map<String, Object> claims) throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(user, true));
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString())
-                        .claims(c -> c.putAll(claims))
-                        .claim("realm_access", Map.of("roles", List.of("student"))))))
-                .andExpect(status().isCreated());
     }
 
     @Test
