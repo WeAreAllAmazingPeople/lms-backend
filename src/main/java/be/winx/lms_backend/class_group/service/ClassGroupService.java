@@ -77,6 +77,7 @@ public class ClassGroupService {
 
     // @Transactional here, not readonly, and Hibernate will save automatically
     @Transactional
+    @PreAuthorize("hasRole('COACH')")
     public void linkCourse(UUID userKeycloakId, UUID classGroupId, UUID courseId) {
         log.info("linkCourse called for keycloakId={}, classGroupId={} and courseId={}", userKeycloakId, classGroupId, courseId);
 
@@ -163,6 +164,7 @@ public class ClassGroupService {
      * Lets a coach who opens a codelab outside a course pick the class whose discussion they
      * want to see (CDD-2). Coaches only: the controller checks the role.
      */
+    @PreAuthorize("hasRole('COACH')")
     public List<ClassGroup> getClassGroupsForCodelab(UUID codelabId) {
         log.info("getClassGroupsForCodelab called for codelabId={}", codelabId);
 

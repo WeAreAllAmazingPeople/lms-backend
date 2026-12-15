@@ -8,6 +8,7 @@ import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class CourseAccessService {
         this.userService = userService;
     }
 
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public List<Course> getVisibleCourses(UUID userKeycloakId) {
         log.info("getVisibleCourses called for keycloakId={}", userKeycloakId);
 
@@ -46,6 +48,7 @@ public class CourseAccessService {
         };
     }
 
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public Course getVisibleCourse(UUID userKeycloakId, UUID courseId) {
         log.info("getVisibleCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
 

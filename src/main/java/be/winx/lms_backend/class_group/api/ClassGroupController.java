@@ -74,7 +74,6 @@ public class ClassGroupController {
     }
 
     @PutMapping(path = "/{classGroupId}/course", consumes = "application/json")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void linkCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId,
                            @Valid @RequestBody LinkCourseRequest linkCourseRequest) {
