@@ -64,7 +64,7 @@ class ClassGroupControllerTest {
     void createClassGroup_withDuplicateName_returns409() throws Exception {
         String nameDuplicate = "JAVAFIN_2026_09";
 
-        when(classGroupService.createClassGroup(any(), any()))
+        when(classGroupService.createClassGroup(any()))
                 .thenThrow(new ConflictException("A class-group with name " + nameDuplicate + " already exists."));
 
         mockMvc.perform(post(CLASS_GROUPS_URI)
@@ -84,13 +84,13 @@ class ClassGroupControllerTest {
                         jsonPath("$[0].message").value("A class-group with name " + nameDuplicate + " already exists.")
                 );
 
-        verify(classGroupService).createClassGroup(any(), any());
+        verify(classGroupService).createClassGroup(any());
     }
 
     @Test
     void getClassGroupOverview_whenNotAMember_returns403() throws Exception {
         UUID classGroupId = UUID.randomUUID();
-        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+        when(classGroupService.getClassGroupOverview(eq(classGroupId)))
                 .thenThrow(new ForbiddenException("Not a member of this class group."));
 
         mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)
@@ -107,7 +107,7 @@ class ClassGroupControllerTest {
     @Test
     void getClassGroupOverview_whenClassGroupDoesNotExist_returns404() throws Exception {
         UUID classGroupId = UUID.randomUUID();
-        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+        when(classGroupService.getClassGroupOverview(eq(classGroupId)))
                 .thenThrow(NotFoundException.classGroupNotFound(classGroupId));
 
         mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)

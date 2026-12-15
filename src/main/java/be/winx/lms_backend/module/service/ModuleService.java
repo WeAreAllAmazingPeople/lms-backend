@@ -1,6 +1,8 @@
 package be.winx.lms_backend.module.service;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
@@ -9,16 +11,20 @@ import be.winx.lms_backend.module.domain.CourseModuleId;
 import be.winx.lms_backend.module.domain.LearningModule;
 import be.winx.lms_backend.module.repository.CourseModuleRepository;
 import be.winx.lms_backend.module.repository.ModuleRepository;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class ModuleService {
 
@@ -44,7 +50,8 @@ public class ModuleService {
      * otherwise it exists on its own until a coach links it.
      */
     @Transactional
-    public LearningModule createModule(String name, @Nullable UUID courseId) {
+    @CoachOnly
+    public LearningModule createModule(@NotBlank String name, @Nullable UUID courseId) {
         log.info("createModule called for courseId {}", courseId);
 
         LearningModule created = moduleRepository.save(new LearningModule(name));
@@ -56,6 +63,7 @@ public class ModuleService {
         return created;
     }
 
+    @CoachOnly
     public LearningModule getModule(UUID moduleId) {
         log.info("getModule called for moduleId {}", moduleId);
         return moduleRepository.findById(moduleId)
@@ -67,7 +75,8 @@ public class ModuleService {
      * so the new name shows up in every course it is linked to.
      */
     @Transactional
-    public LearningModule renameModule(UUID moduleId, String name) {
+    @CoachOnly
+    public LearningModule renameModule(UUID moduleId, @NotBlank @Size(max = 255) String name) {
         log.info("renameModule called for moduleId {}", moduleId);
 
         LearningModule module = getModule(moduleId);
@@ -77,16 +86,19 @@ public class ModuleService {
         return module;
     }
 
+    @CoachOnly
     public List<LearningModule> getAllModules() {
         log.info("getAllModules called");
         return moduleRepository.findAllByOrderByNameAsc();
     }
 
-    public List<LearningModule> getModulesForCourse(UUID userKeycloakId, UUID courseId) {
-        log.info("getModulesForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+    /** The modules of a course, in their order, if the caller may see the course. */
+    @CoachOrStudent
+    public List<LearningModule> getModulesForCourse(UUID courseId) {
+        log.info("getModulesForCourse called for courseId={}", courseId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
 
         return moduleRepository.findAllByCourseIdOrderByPosition(courseId);
     }
@@ -95,17 +107,19 @@ public class ModuleService {
      * One module of a course. A module that exists but is not part of this course is reported as
      * not found, so a student cannot read modules of other courses.
      */
-    public LearningModule getModuleForCourse(UUID userKeycloakId, UUID courseId, UUID moduleId) {
-        log.info("getModuleForCourse called for keycloakId={}, courseId={} and moduleId={}",
-                userKeycloakId, courseId, moduleId);
+    @CoachOrStudent
+    public LearningModule getModuleForCourse(UUID courseId, UUID moduleId) {
+        log.info("getModuleForCourse called for courseId={} and moduleId={}", courseId, moduleId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
         if (!courseModuleRepository.existsById(new CourseModuleId(courseId, moduleId))) {
             throw NotFoundException.moduleNotFound(moduleId);
         }
 
-        return getModule(moduleId);
+        // The repository, not getModule(): that is the coach-only library lookup.
+        return moduleRepository.findById(moduleId)
+                .orElseThrow(() -> NotFoundException.moduleNotFound(moduleId));
     }
 
     /**
@@ -113,6 +127,7 @@ public class ModuleService {
      * linked changes nothing (idempotent).
      */
     @Transactional
+    @CoachOnly
     public void linkModuleToCourse(UUID courseId, UUID moduleId) {
         log.info("linkModuleToCourse called for courseId {} and moduleId {}", courseId, moduleId);
 
@@ -134,6 +149,7 @@ public class ModuleService {
      * Unlinking a module that is not linked changes nothing (idempotent).
      */
     @Transactional
+    @CoachOnly
     public void unlinkModuleFromCourse(UUID courseId, UUID moduleId) {
         log.info("unlinkModuleFromCourse called for courseId {} and moduleId {}", courseId, moduleId);
 

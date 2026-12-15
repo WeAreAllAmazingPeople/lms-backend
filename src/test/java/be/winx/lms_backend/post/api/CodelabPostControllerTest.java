@@ -15,7 +15,6 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,28 +30,6 @@ class CodelabPostControllerTest {
 
     @MockitoBean
     private PostService postService;
-
-    @Test
-    void getDiscussion_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get(POSTS_URL, UUID.randomUUID(), UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(postService);
-    }
-
-    @Test
-    void createPost_asAdmin_returns403() throws Exception {
-        mockMvc.perform(post(POSTS_URL, UUID.randomUUID(), UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"content": "Does anyone understand part 2?"}
-                                """))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(postService);
-    }
 
     @Test
     void createPost_withBlankContent_returns400() throws Exception {

@@ -4,6 +4,8 @@ import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.common.security.CoachOrStudent;
+import be.winx.lms_backend.common.security.StudentOnly;
 import be.winx.lms_backend.enrollment.domain.Enrollment;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
@@ -32,14 +34,16 @@ public class EnrollmentService {
         this.userService = userService;
     }
 
+    /** Enrolls the caller, a student, in a class. */
     @Transactional
-    public Enrollment enroll(UUID userKeycloakId, UUID classGroupId) {
-        log.info("enroll called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
+    @StudentOnly
+    public Enrollment enroll(UUID classGroupId) {
+        log.info("enroll called for classGroupId={}", classGroupId);
 
-        User student = userService.getUserByKeycloakId(userKeycloakId);
+        User student = userService.getCurrentUser();
 
         if (!student.hasRole(Role.STUDENT)) {
-            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not allowed to enroll for a class group.");
+            throw new ForbiddenException("User with keycloakId=" + student.getKeycloakId() + " is not allowed to enroll for a class group.");
         }
 
         ClassGroup classGroup = classGroupService.getClassGroupById(classGroupId);
@@ -55,10 +59,16 @@ public class EnrollmentService {
         return createdEnrollment;
     }
 
-    public void assertCanViewCourse(UUID userKeycloakId, UUID courseId) {
-        log.info("assertCanViewCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+    /**
+     * Coaches can view every course; students only the courses of the classes they are enrolled in.
+     *
+     * @throws ForbiddenException when the caller may not view the course
+     */
+    @CoachOrStudent
+    public void assertCanViewCourse(UUID courseId) {
+        log.info("assertCanViewCourse called for courseId={}", courseId);
 
-        User user = userService.getUserByKeycloakId(userKeycloakId);
+        User user = userService.getCurrentUser();
 
         boolean allowed = switch (user.getRole()) {
             case COACH -> true;
@@ -67,18 +77,21 @@ public class EnrollmentService {
         };
 
         if (!allowed) {
-            throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+            throw new ForbiddenException("User with keycloakId=" + user.getKeycloakId()
                     + " is not allowed to view course with id=" + courseId + ".");
         }
     }
 
     /**
      * Coaches can access every class; students only the classes they are enrolled in.
+     *
+     * @throws ForbiddenException when the caller may not access the class
      */
-    public void assertCanAccessClassGroup(UUID userKeycloakId, UUID classGroupId) {
-        log.info("assertCanAccessClassGroup called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
+    @CoachOrStudent
+    public void assertCanAccessClassGroup(UUID classGroupId) {
+        log.info("assertCanAccessClassGroup called for classGroupId={}", classGroupId);
 
-        User user = userService.getUserByKeycloakId(userKeycloakId);
+        User user = userService.getCurrentUser();
 
         boolean allowed = switch (user.getRole()) {
             case COACH -> true;
@@ -87,7 +100,7 @@ public class EnrollmentService {
         };
 
         if (!allowed) {
-            throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+            throw new ForbiddenException("User with keycloakId=" + user.getKeycloakId()
                     + " is not allowed to access class with id=" + classGroupId + ".");
         }
     }

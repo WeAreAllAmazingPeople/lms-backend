@@ -4,9 +4,6 @@ import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -26,13 +23,10 @@ public class EnrollmentController {
     }
 
     @PostMapping(path = "/class-groups/{classGroupId}/enrollments", produces = "application/json")
-    @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.CREATED)
-    public EnrollmentDto enrollStudentInClass(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId) {
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
+    public EnrollmentDto enrollStudentInClass(@PathVariable UUID classGroupId) {
+        log.info("POST /api/class-groups/{}/enrollments called", classGroupId);
 
-        log.info("POST /api/class-groups/{}/enrollments called by keycloakId={}", classGroupId, userKeycloakId);
-
-        return enrollmentMapper.toDto(enrollmentService.enroll(userKeycloakId, classGroupId));
+        return enrollmentMapper.toDto(enrollmentService.enroll(classGroupId));
     }
 }

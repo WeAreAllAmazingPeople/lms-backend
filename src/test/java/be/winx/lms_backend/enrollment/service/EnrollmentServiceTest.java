@@ -41,10 +41,10 @@ class EnrollmentServiceTest {
     @Test
     void enroll_whenUserDoesNotExist_throwsNotFoundException() {
         UUID unknownUserKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(unknownUserKeycloakId))
+        when(userService.getCurrentUser())
                 .thenThrow(NotFoundException.userNotFoundByKeycloakId(unknownUserKeycloakId));
 
-        assertThatThrownBy(() -> enrollmentService.enroll(unknownUserKeycloakId, UUID.randomUUID()))
+        assertThatThrownBy(() -> enrollmentService.enroll(UUID.randomUUID()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("User with keycloakId " + unknownUserKeycloakId + " not found.");
 
@@ -55,13 +55,13 @@ class EnrollmentServiceTest {
     @Test
     void enroll_whenClassGroupDoesNotExist_throwsNotFoundException() {
         UUID userKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(userKeycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(userKeycloakId, "test", "test@test.test", Role.STUDENT));
         UUID unknownClassGroupId = UUID.randomUUID();
         when(classGroupService.getClassGroupById(unknownClassGroupId))
                 .thenThrow(NotFoundException.classGroupNotFound(unknownClassGroupId));
 
-        assertThatThrownBy(() -> enrollmentService.enroll(userKeycloakId, unknownClassGroupId))
+        assertThatThrownBy(() -> enrollmentService.enroll(unknownClassGroupId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("ClassGroup with Id " + unknownClassGroupId + " not found.");
 
@@ -71,10 +71,10 @@ class EnrollmentServiceTest {
     @Test
     void enroll_whenUserIsNotStudent_throwsForbiddenException() {
         UUID userKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(userKeycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(userKeycloakId, "test", "test@test.test", Role.COACH));
 
-        assertThatThrownBy(() -> enrollmentService.enroll(userKeycloakId, UUID.randomUUID()))
+        assertThatThrownBy(() -> enrollmentService.enroll(UUID.randomUUID()))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("User with keycloakId=" + userKeycloakId + " is not allowed to enroll for a class group.");
 
@@ -84,7 +84,7 @@ class EnrollmentServiceTest {
     @Test
     void enroll_whenStudentIsAlreadyEnrolled_throwsConflictException() {
         UUID userKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(userKeycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(userKeycloakId, "test", "test@test.test", Role.STUDENT));
         UUID classGroupId = UUID.randomUUID();
         when(classGroupService.getClassGroupById(classGroupId))
@@ -92,7 +92,7 @@ class EnrollmentServiceTest {
         when(enrollmentRepository.existsByStudentIdAndClassGroupId(any(), any()))
                 .thenReturn(true);
 
-        assertThatThrownBy(() -> enrollmentService.enroll(userKeycloakId, classGroupId))
+        assertThatThrownBy(() -> enrollmentService.enroll(classGroupId))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("You are already enrolled in classGroup with id=" + classGroupId +".");
 
@@ -102,10 +102,10 @@ class EnrollmentServiceTest {
     @Test
     void assertCanViewCourse_asCoach_isAllowedWithoutQuery() {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.COACH));
 
-        assertThatCode(() -> enrollmentService.assertCanViewCourse(keycloakId, UUID.randomUUID()))
+        assertThatCode(() -> enrollmentService.assertCanViewCourse(UUID.randomUUID()))
                 .doesNotThrowAnyException();
 
         verifyNoInteractions(enrollmentRepository);
@@ -115,21 +115,21 @@ class EnrollmentServiceTest {
     void assertCanViewCourse_asStudentNotInAClassOfTheCourse_throwsForbiddenException() {
         UUID keycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.STUDENT));
         when(enrollmentRepository.existsByStudentIdAndClassGroupCourseId(any(), eq(courseId))).thenReturn(false);
 
-        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(keycloakId, courseId))
+        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(courseId))
                 .isInstanceOf(ForbiddenException.class);
     }
 
     @Test
     void assertCanViewCourse_asAdmin_throwsForbiddenException() {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.ADMIN));
 
-        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(keycloakId, UUID.randomUUID()))
+        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(UUID.randomUUID()))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(enrollmentRepository);
@@ -138,10 +138,10 @@ class EnrollmentServiceTest {
     @Test
     void assertCanAccessClassGroup_asCoach_isAllowedWithoutQuery() {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.COACH));
 
-        assertThatCode(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, UUID.randomUUID()))
+        assertThatCode(() -> enrollmentService.assertCanAccessClassGroup(UUID.randomUUID()))
                 .doesNotThrowAnyException();
 
         verifyNoInteractions(enrollmentRepository);
@@ -151,21 +151,21 @@ class EnrollmentServiceTest {
     void assertCanAccessClassGroup_asStudentNotInTheClass_throwsForbiddenException() {
         UUID keycloakId = UUID.randomUUID();
         UUID classGroupId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.STUDENT));
         when(enrollmentRepository.existsByStudentIdAndClassGroupId(any(), eq(classGroupId))).thenReturn(false);
 
-        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, classGroupId))
+        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(classGroupId))
                 .isInstanceOf(ForbiddenException.class);
     }
 
     @Test
     void assertCanAccessClassGroup_asAdmin_throwsForbiddenException() {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(keycloakId, "test", "test@test.test", Role.ADMIN));
 
-        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(keycloakId, UUID.randomUUID()))
+        assertThatThrownBy(() -> enrollmentService.assertCanAccessClassGroup(UUID.randomUUID()))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(enrollmentRepository);

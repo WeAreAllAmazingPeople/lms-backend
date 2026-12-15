@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -71,7 +70,7 @@ class CourseControllerTest {
 
     @Test
     void getCourses_asStudent_returns200() throws Exception {
-        when(courseAccessService.getVisibleCourses(any())).thenReturn(List.of());
+        when(courseAccessService.getVisibleCourses()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
                         .with(jwt().jwt(token -> token.subject(USER_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
@@ -80,7 +79,7 @@ class CourseControllerTest {
 
     @Test
     void getCourses_asCoach_returns200() throws Exception {
-        when(courseAccessService.getVisibleCourses(any())).thenReturn(List.of());
+        when(courseAccessService.getVisibleCourses()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
                         .with(jwt().jwt(token -> token.subject(USER_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
@@ -118,7 +117,7 @@ class CourseControllerTest {
     @Test
     void getCourse_asStudentOutsideTheCourse_returns403() throws Exception {
         UUID courseId = UUID.randomUUID();
-        when(courseAccessService.getVisibleCourse(any(), eq(courseId)))
+        when(courseAccessService.getVisibleCourse(eq(courseId)))
                 .thenThrow(new ForbiddenException("not allowed"));
 
         mockMvc.perform(get("/api/courses/{id}", courseId)

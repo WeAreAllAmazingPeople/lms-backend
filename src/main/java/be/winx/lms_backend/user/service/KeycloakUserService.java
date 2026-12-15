@@ -1,6 +1,7 @@
 package be.winx.lms_backend.user.service;
 
 import be.winx.lms_backend.common.exception.BusinessException;
+import be.winx.lms_backend.common.security.AuthenticatedUser;
 import jakarta.ws.rs.WebApplicationException;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
@@ -12,7 +13,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+/**
+ * The Keycloak Admin API, called by {@link UserService} only. It acts with the backend's service account,
+ * so it requires an authenticated caller like every other service method.
+ */
 @Service
+@AuthenticatedUser
 public class KeycloakUserService {
 
     private static final Logger log = LoggerFactory.getLogger(KeycloakUserService.class);

@@ -1,13 +1,14 @@
 package be.winx.lms_backend.course.service;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -35,7 +36,7 @@ public class CourseService {
     }
 
     @Transactional
-    @PreAuthorize("hasRole('COACH')")
+    @CoachOnly
     public Course createCourse(@NotBlank @Size(max = 255) String name) {
         log.info("createCourse called");
 
@@ -44,21 +45,21 @@ public class CourseService {
         return created;
     }
 
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    @CoachOrStudent
     public Course getCourse(UUID id) {
         log.info("getCourse called for id {}", id);
         return courseRepository.findById(id)
                 .orElseThrow(() -> NotFoundException.courseNotFound(id));
     }
 
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    @CoachOrStudent
     public List<Course> getCourses() {
         log.info("getCourses called");
         return courseRepository.findAllByOrderByNameAsc();
     }
 
     @Transactional
-    @PreAuthorize("hasRole('COACH')")
+    @CoachOnly
     public Course renameCourse(UUID id, @NotBlank @Size(max = 255) String name) {
         log.info("renameCourse called for id={}", id);
 

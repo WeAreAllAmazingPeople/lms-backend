@@ -4,8 +4,6 @@ import be.winx.lms_backend.class_group.api.dto.ClassGroupDto;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,11 +31,9 @@ public class CourseClassGroupController {
     }
 
     @GetMapping(produces = "application/json")
-    public List<ClassGroupDto> getClassGroupsForCourse(@AuthenticationPrincipal Jwt jwt,
-                                                       @PathVariable UUID courseId) {
-        log.info("GET /api/courses/{}/class-groups called by keycloakId={}", courseId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return classGroupService.getClassGroupsForCourse(userKeycloakId, courseId)
+    public List<ClassGroupDto> getClassGroupsForCourse(@PathVariable UUID courseId) {
+        log.info("GET /api/courses/{}/class-groups called", courseId);
+        return classGroupService.getClassGroupsForCourse(courseId)
                 .stream()
                 .map(classGroupMapper::toDto)
                 .toList();
