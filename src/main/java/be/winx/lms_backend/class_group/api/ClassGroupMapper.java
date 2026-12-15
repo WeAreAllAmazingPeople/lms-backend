@@ -14,7 +14,8 @@ public class ClassGroupMapper {
     public ClassGroupDto toDto(ClassGroup classGroup) {
         return new ClassGroupDto(
                 classGroup.getId(),
-                classGroup.getName()
+                classGroup.getName(),
+                classGroup.getCourse() == null ? null : classGroup.getCourse().getId()
         );
     }
 
