@@ -1,7 +1,9 @@
 package be.winx.lms_backend.progress.service;
 
 import be.winx.lms_backend.codelab.service.CodelabService;
+import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.ProgressStatus;
 import be.winx.lms_backend.progress.repository.CodelabProgressRepository;
 import be.winx.lms_backend.user.domain.Role;
@@ -29,6 +31,9 @@ class ProgressServiceTest {
     private CodelabService codelabService;
 
     @Mock
+    private CourseAccessService courseAccessService;
+
+    @Mock
     private UserService userService;
 
     @InjectMocks
@@ -46,6 +51,19 @@ class ProgressServiceTest {
 
         assertThatThrownBy(() -> progressService.updateStatus(keycloakId, courseId, codelabId, ProgressStatus.DONE))
                 .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(codelabProgressRepository);
+    }
+
+    @Test
+    void getMyCourseProgress_whenCourseNotVisible_queriesNoProgress() {
+        UUID keycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        when(courseAccessService.getVisibleCourse(keycloakId, courseId))
+                .thenThrow(new ForbiddenException("Not allowed to view course."));
+
+        assertThatThrownBy(() -> progressService.getMyCourseProgress(keycloakId, courseId))
+                .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(codelabProgressRepository);
     }

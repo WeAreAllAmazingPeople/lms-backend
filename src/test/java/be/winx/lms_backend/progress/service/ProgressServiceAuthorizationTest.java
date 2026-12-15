@@ -1,6 +1,7 @@
 package be.winx.lms_backend.progress.service;
 
 import be.winx.lms_backend.codelab.service.CodelabService;
+import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.ProgressStatus;
 import be.winx.lms_backend.progress.repository.CodelabProgressRepository;
 import be.winx.lms_backend.user.service.UserService;
@@ -42,6 +43,9 @@ class ProgressServiceAuthorizationTest {
     private CodelabService codelabService;
 
     @MockitoBean
+    private CourseAccessService courseAccessService;
+
+    @MockitoBean
     private UserService userService;
 
     @Test
@@ -50,7 +54,7 @@ class ProgressServiceAuthorizationTest {
         assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
                 .isInstanceOf(AccessDeniedException.class);
 
-        verifyNoInteractions(codelabProgressRepository, codelabService, userService);
+        verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
     }
 
     @Test
@@ -59,6 +63,15 @@ class ProgressServiceAuthorizationTest {
         assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
                 .isInstanceOf(AccessDeniedException.class);
 
-        verifyNoInteractions(codelabProgressRepository, codelabService, userService);
+        verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
+    }
+
+    @Test
+    @WithMockUser(roles = "COACH")
+    void getMyCourseProgress_asCoach_isDenied() {
+        assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID(), UUID.randomUUID()))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
     }
 }

@@ -2,6 +2,7 @@ package be.winx.lms_backend.progress.service;
 
 import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.service.CodelabService;
+import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.CodelabProgress;
 import be.winx.lms_backend.progress.domain.ProgressStatus;
 import be.winx.lms_backend.progress.repository.CodelabProgressRepository;
@@ -27,13 +28,16 @@ public class ProgressService {
 
     private final CodelabProgressRepository codelabProgressRepository;
     private final CodelabService codelabService;
+    private final CourseAccessService courseAccessService;
     private final UserService userService;
 
     public ProgressService(CodelabProgressRepository codelabProgressRepository,
                            CodelabService codelabService,
+                           CourseAccessService courseAccessService,
                            UserService userService) {
         this.codelabProgressRepository = codelabProgressRepository;
         this.codelabService = codelabService;
+        this.courseAccessService = courseAccessService;
         this.userService = userService;
     }
 
@@ -61,5 +65,18 @@ public class ProgressService {
 
         log.info("Progress {} set to {}", progress.getId(), status);
         return progress;
+    }
+
+    /**
+     * The calling student's progress on a course of one of their classes, on every level.
+     */
+    @PreAuthorize("hasRole('STUDENT')")
+    public CourseProgress getMyCourseProgress(UUID userKeycloakId, UUID courseId) {
+        log.info("getMyCourseProgress called by keycloakId={} for courseId={}", userKeycloakId, courseId);
+
+        courseAccessService.getVisibleCourse(userKeycloakId, courseId);
+        User student = userService.getUserByKeycloakId(userKeycloakId);
+
+        return CourseProgress.from(codelabProgressRepository.findCourseProgressRows(courseId, student.getId()));
     }
 }
