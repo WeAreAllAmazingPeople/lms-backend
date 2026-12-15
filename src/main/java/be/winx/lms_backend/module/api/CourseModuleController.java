@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The modules of a course: listing them, and linking or unlinking a module.
+ * The modules of a course: listing them, getting one, and linking or unlinking a module.
  */
 @RestController
 @RequestMapping(path = "/api/courses/{courseId}/modules")
@@ -38,6 +38,16 @@ public class CourseModuleController {
         return moduleService.getModulesForCourse(userKeycloakId, courseId).stream()
                 .map(moduleMapper::toDto)
                 .toList();
+    }
+
+    @GetMapping("/{moduleId}")
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    public ModuleDto getModuleForCourse(@AuthenticationPrincipal Jwt jwt,
+                                        @PathVariable UUID courseId,
+                                        @PathVariable UUID moduleId) {
+        log.info("GET /api/courses/{}/modules/{} called by keycloakId={}", courseId, moduleId, jwt.getSubject());
+        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
+        return moduleMapper.toDto(moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId));
     }
 
     @PutMapping("/{moduleId}")
