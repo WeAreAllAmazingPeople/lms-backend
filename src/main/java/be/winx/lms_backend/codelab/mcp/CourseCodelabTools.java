@@ -4,7 +4,6 @@ import be.winx.lms_backend.codelab.api.CodelabMapper;
 import be.winx.lms_backend.codelab.api.dto.CodelabDto;
 import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.service.CodelabService;
-import be.winx.lms_backend.common.security.CurrentUser;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +26,10 @@ public class CourseCodelabTools {
 
     private final CodelabService codelabService;
     private final CodelabMapper codelabMapper;
-    private final CurrentUser currentUser;
 
-    public CourseCodelabTools(CodelabService codelabService, CodelabMapper codelabMapper, CurrentUser currentUser) {
+    public CourseCodelabTools(CodelabService codelabService, CodelabMapper codelabMapper) {
         this.codelabService = codelabService;
         this.codelabMapper = codelabMapper;
-        this.currentUser = currentUser;
     }
 
     @McpTool(name = "list_course_codelabs",
@@ -49,12 +46,11 @@ public class CourseCodelabTools {
             @McpToolParam(description = "Optional: the id (UUID) of a submodule of the course, as returned by "
                     + "list_course_submodules, to get only that submodule's codelabs.", required = false)
             @Nullable UUID submoduleId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP list_course_codelabs called for courseId={} and submoduleId={} by keycloakId={}",
-                courseId, submoduleId, keycloakId);
+        log.info("MCP list_course_codelabs called for courseId={} and submoduleId={}",
+                courseId, submoduleId);
         List<Codelab> codelabs = submoduleId == null
-                ? codelabService.getCodelabsForCourse(keycloakId, courseId)
-                : codelabService.getCodelabsForCourseSubmodule(keycloakId, courseId, submoduleId);
+                ? codelabService.getCodelabsForCourse(courseId)
+                : codelabService.getCodelabsForCourseSubmodule(courseId, submoduleId);
         return codelabMapper.toDto(codelabs);
     }
 }

@@ -1,6 +1,5 @@
 package be.winx.lms_backend.submodule.mcp;
 
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.submodule.api.SubmoduleMapper;
 import be.winx.lms_backend.submodule.api.dto.SubmoduleDto;
 import be.winx.lms_backend.submodule.domain.Submodule;
@@ -27,13 +26,10 @@ public class CourseSubmoduleTools {
 
     private final SubmoduleService submoduleService;
     private final SubmoduleMapper submoduleMapper;
-    private final CurrentUser currentUser;
 
-    public CourseSubmoduleTools(SubmoduleService submoduleService, SubmoduleMapper submoduleMapper,
-                                CurrentUser currentUser) {
+    public CourseSubmoduleTools(SubmoduleService submoduleService, SubmoduleMapper submoduleMapper) {
         this.submoduleService = submoduleService;
         this.submoduleMapper = submoduleMapper;
-        this.currentUser = currentUser;
     }
 
     @McpTool(name = "list_course_submodules",
@@ -49,12 +45,11 @@ public class CourseSubmoduleTools {
             @McpToolParam(description = "Optional: the id (UUID) of a module of the course, as returned by "
                     + "list_course_modules, to get only that module's submodules.", required = false)
             @Nullable UUID moduleId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP list_course_submodules called for courseId={} and moduleId={} by keycloakId={}",
-                courseId, moduleId, keycloakId);
+        log.info("MCP list_course_submodules called for courseId={} and moduleId={}",
+                courseId, moduleId);
         List<Submodule> submodules = moduleId == null
-                ? submoduleService.getSubmodulesForCourse(keycloakId, courseId)
-                : submoduleService.getSubmodulesForCourseModule(keycloakId, courseId, moduleId);
+                ? submoduleService.getSubmodulesForCourse(courseId)
+                : submoduleService.getSubmodulesForCourseModule(courseId, moduleId);
         return submoduleMapper.toDto(submodules);
     }
 }

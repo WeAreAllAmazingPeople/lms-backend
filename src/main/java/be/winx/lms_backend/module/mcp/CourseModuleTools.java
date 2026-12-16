@@ -1,6 +1,5 @@
 package be.winx.lms_backend.module.mcp;
 
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.module.api.ModuleMapper;
 import be.winx.lms_backend.module.api.dto.ModuleDto;
 import be.winx.lms_backend.module.service.ModuleService;
@@ -29,12 +28,10 @@ public class CourseModuleTools {
 
     private final ModuleService moduleService;
     private final ModuleMapper moduleMapper;
-    private final CurrentUser currentUser;
 
-    public CourseModuleTools(ModuleService moduleService, ModuleMapper moduleMapper, CurrentUser currentUser) {
+    public CourseModuleTools(ModuleService moduleService, ModuleMapper moduleMapper) {
         this.moduleService = moduleService;
         this.moduleMapper = moduleMapper;
-        this.currentUser = currentUser;
     }
 
     @McpTool(name = "list_course_modules",
@@ -46,9 +43,8 @@ public class CourseModuleTools {
     public List<ModuleDto> listCourseModules(
             @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
             UUID courseId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP list_course_modules called for courseId={} by keycloakId={}", courseId, keycloakId);
-        return moduleService.getModulesForCourse(keycloakId, courseId).stream()
+        log.info("MCP list_course_modules called for courseId={}", courseId);
+        return moduleService.getModulesForCourse(courseId).stream()
                 .map(moduleMapper::toDto)
                 .toList();
     }
@@ -65,9 +61,8 @@ public class CourseModuleTools {
             UUID courseId,
             @McpToolParam(description = "The id (UUID) of the module to add to the course.", required = true)
             UUID moduleId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP link_module_to_course called for courseId={} and moduleId={} by keycloakId={}",
-                courseId, moduleId, keycloakId);
+        log.info("MCP link_module_to_course called for courseId={} and moduleId={}",
+                courseId, moduleId);
         moduleService.linkModuleToCourse(courseId, moduleId);
     }
 
@@ -84,9 +79,8 @@ public class CourseModuleTools {
             @McpToolParam(description = "The id (UUID) of the module to remove, as returned by list_course_modules.",
                     required = true)
             UUID moduleId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP unlink_module_from_course called for courseId={} and moduleId={} by keycloakId={}",
-                courseId, moduleId, keycloakId);
+        log.info("MCP unlink_module_from_course called for courseId={} and moduleId={}",
+                courseId, moduleId);
         moduleService.unlinkModuleFromCourse(courseId, moduleId);
     }
 }
