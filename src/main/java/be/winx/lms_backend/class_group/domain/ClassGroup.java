@@ -4,6 +4,7 @@ import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import jakarta.persistence.*;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -62,6 +63,13 @@ public class ClassGroup {
 
     public Set<User> getCoaches() {
         return Collections.unmodifiableSet(coaches);
+    }
+
+    /**
+     * The course of this class, or null when no course is linked yet (docs/domain-rules.md §4).
+     */
+    public @Nullable Course getCourse() {
+        return course;
     }
 
     public void linkCourse(Course course) {
