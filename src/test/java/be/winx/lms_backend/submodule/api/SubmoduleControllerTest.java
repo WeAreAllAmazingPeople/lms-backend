@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +45,21 @@ class SubmoduleControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "   "}
+                                """))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$[0].field").value("name"));
+
+        verifyNoInteractions(submoduleService);
+    }
+
+    @Test
+    void updateSubmodule_withBlankName_returns400() throws Exception {
+        mockMvc.perform(put("/api/submodules/{id}", UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": ""}
                                 """))
                 .andExpectAll(
                         status().isBadRequest(),

@@ -1,6 +1,11 @@
 package be.winx.lms_backend.progress.service;
 
+import be.winx.lms_backend.class_group.domain.ClassGroup;
+import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.codelab.domain.Codelab;
+import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.codelab.service.CodelabService;
 import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.CodelabProgress;
@@ -14,6 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,15 +38,18 @@ public class ProgressService {
     private final CodelabService codelabService;
     private final CourseAccessService courseAccessService;
     private final UserService userService;
+    private final ClassGroupService classGroupService;
 
     public ProgressService(CodelabProgressRepository codelabProgressRepository,
                            CodelabService codelabService,
                            CourseAccessService courseAccessService,
-                           UserService userService) {
+                           UserService userService,
+                           ClassGroupService classGroupService) {
         this.codelabProgressRepository = codelabProgressRepository;
         this.codelabService = codelabService;
         this.courseAccessService = courseAccessService;
         this.userService = userService;
+        this.classGroupService = classGroupService;
     }
 
     /**
@@ -80,5 +89,32 @@ public class ProgressService {
         User student = userService.getCurrentUser();
 
         return CourseProgress.from(codelabProgressRepository.findCourseProgressRows(courseId, student.getId()));
+    }
+
+    /**
+     * The progress of every student of a class on the course of that class, sorted like the class
+     * overview. Only coaches of that class may see it (docs/domain-rules.md §5). A class without a
+     * course has nothing to count: every student gets 0 of 0.
+     */
+    @CoachOnly
+    public List<StudentProgress> getClassProgress(UUID classGroupId) {
+        log.info("getClassProgress called for classGroupId={}", classGroupId);
+
+        User coach = userService.getCurrentUser();
+        ClassGroup classGroup = classGroupService.getClassGroupById(classGroupId);
+        if (!classGroup.hasCoach(coach)) {
+            throw new ForbiddenException("User with keycloakId=" + coach.getKeycloakId()
+                    + " is not a coach of classGroup with id=" + classGroupId + ".");
+        }
+
+        Course course = classGroup.getCourse();
+        return classGroupService.getClassGroupOverview(classGroupId).students().stream()
+                .map(student -> {
+                    if (course == null) return new StudentProgress(student, 0, 0);
+                    CourseProgress progress = CourseProgress.from(
+                            codelabProgressRepository.findCourseProgressRows(course.getId(), student.getId()));
+                    return new StudentProgress(student, progress.done(), progress.total());
+                })
+                .toList();
     }
 }

@@ -13,6 +13,7 @@ import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.repository.ModuleSubmoduleRepository;
 import be.winx.lms_backend.submodule.repository.SubmoduleRepository;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +62,19 @@ public class SubmoduleService {
 
         log.info("New submodule {} created", created.getId());
         return created;
+    }
+
+    /** Renames a submodule; the new name shows in every module it is linked to. */
+    @Transactional
+    @CoachOnly
+    public Submodule renameSubmodule(UUID submoduleId, @NotBlank @Size(max = 255) String name) {
+        log.info("renameSubmodule called for submoduleId {}", submoduleId);
+
+        Submodule submodule = getSubmodule(submoduleId);
+        submodule.rename(name);
+
+        log.info("Submodule {} renamed", submoduleId);
+        return submodule;
     }
 
     @CoachOnly
