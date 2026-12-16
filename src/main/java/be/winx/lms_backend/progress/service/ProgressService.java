@@ -50,8 +50,8 @@ public class ProgressService {
      */
     @Transactional
     @PreAuthorize("hasRole('STUDENT') and !hasRole('COACH')")
-    public CodelabProgress updateStatus(UUID userKeycloakId, UUID courseId, UUID codelabId, ProgressStatus status) {
-        log.info("updateStatus called by keycloakId={} for courseId={} and codelabId={}", userKeycloakId, courseId, codelabId);
+    public CodelabProgress updateStatus(UUID courseId, UUID codelabId, ProgressStatus status) {
+        log.info("updateStatus called for courseId={} and codelabId={}", courseId, codelabId);
 
         User student = userService.getCurrentUser();
         Codelab codelab = codelabService.getCodelabByIdForCourse(courseId, codelabId);
@@ -73,8 +73,8 @@ public class ProgressService {
      * The calling student's progress on a course of one of their classes, on every level.
      */
     @PreAuthorize("hasRole('STUDENT') and !hasRole('COACH')")
-    public CourseProgress getMyCourseProgress(UUID userKeycloakId, UUID courseId) {
-        log.info("getMyCourseProgress called by keycloakId={} for courseId={}", userKeycloakId, courseId);
+    public CourseProgress getMyCourseProgress(UUID courseId) {
+        log.info("getMyCourseProgress called for courseId={}", courseId);
 
         courseAccessService.getVisibleCourse(courseId);
         User student = userService.getCurrentUser();

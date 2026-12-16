@@ -4,8 +4,6 @@ import be.winx.lms_backend.progress.api.dto.CourseProgressDto;
 import be.winx.lms_backend.progress.service.ProgressService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,10 +29,8 @@ public class CourseProgressController {
     }
 
     @GetMapping(path = "/me")
-    public CourseProgressDto getMyCourseProgress(@AuthenticationPrincipal Jwt jwt,
-                                                 @PathVariable UUID courseId) {
-        log.info("GET /api/courses/{}/progress/me called by keycloakId={}", courseId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return progressMapper.toDto(progressService.getMyCourseProgress(userKeycloakId, courseId));
+    public CourseProgressDto getMyCourseProgress(@PathVariable UUID courseId) {
+        log.info("GET /api/courses/{}/progress/me called", courseId);
+        return progressMapper.toDto(progressService.getMyCourseProgress(courseId));
     }
 }

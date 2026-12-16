@@ -41,15 +41,14 @@ class ProgressServiceTest {
 
     @Test
     void updateStatus_whenCodelabNotAccessibleThroughCourse_savesNothing() {
-        UUID keycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         UUID codelabId = UUID.randomUUID();
-        User student = new User(keycloakId, "Student", "student@test.test", Role.STUDENT);
-        when(userService.getUserByKeycloakId(keycloakId)).thenReturn(student);
-        when(codelabService.getCodelabByIdForCourse(keycloakId, courseId, codelabId))
+        User student = new User(UUID.randomUUID(), "Student", "student@test.test", Role.STUDENT);
+        when(userService.getCurrentUser()).thenReturn(student);
+        when(codelabService.getCodelabByIdForCourse(courseId, codelabId))
                 .thenThrow(NotFoundException.codelabNotFound(codelabId));
 
-        assertThatThrownBy(() -> progressService.updateStatus(keycloakId, courseId, codelabId, ProgressStatus.DONE))
+        assertThatThrownBy(() -> progressService.updateStatus(courseId, codelabId, ProgressStatus.DONE))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(codelabProgressRepository);
@@ -57,12 +56,11 @@ class ProgressServiceTest {
 
     @Test
     void getMyCourseProgress_whenCourseNotVisible_queriesNoProgress() {
-        UUID keycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
-        when(courseAccessService.getVisibleCourse(keycloakId, courseId))
+        when(courseAccessService.getVisibleCourse(courseId))
                 .thenThrow(new ForbiddenException("Not allowed to view course."));
 
-        assertThatThrownBy(() -> progressService.getMyCourseProgress(keycloakId, courseId))
+        assertThatThrownBy(() -> progressService.getMyCourseProgress(courseId))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(codelabProgressRepository);
