@@ -18,7 +18,8 @@ public interface CodelabProgressRepository extends JpaRepository<CodelabProgress
 
     /**
      * Every module → submodule → codelab path of a course, with the student's status on each codelab.
-     * Left joins keep empty modules and submodules (see {@link CourseProgressRow}).
+     * Left joins keep empty modules and submodules (see {@link CourseProgressRow}). The rows follow the
+     * order of the course: modules, then submodules, then codelabs by their position.
      */
     @Query("""
             select new be.winx.lms_backend.progress.repository.CourseProgressRow(
@@ -28,6 +29,7 @@ public interface CodelabProgressRepository extends JpaRepository<CodelabProgress
             left join SubmoduleCodelab sc on sc.submodule = ms.submodule
             left join CodelabProgress p on p.codelab = sc.codelab and p.student.id = :studentId
             where cm.course.id = :courseId
+            order by cm.position, ms.position, sc.position
             """)
     List<CourseProgressRow> findCourseProgressRows(UUID courseId, UUID studentId);
 }
