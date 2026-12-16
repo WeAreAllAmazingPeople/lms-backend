@@ -1,6 +1,7 @@
 package be.winx.lms_backend.course.service;
 
 import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
@@ -8,7 +9,6 @@ import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,26 +38,28 @@ public class CourseAccessService {
         this.userService = userService;
     }
 
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
-    public List<Course> getVisibleCourses(UUID userKeycloakId) {
-        log.info("getVisibleCourses called for keycloakId={}", userKeycloakId);
+    /** The courses the caller may see, sorted by name: every course for a coach, those of their classes for a student. */
+    @CoachOrStudent
+    public List<Course> getVisibleCourses() {
+        log.info("getVisibleCourses called");
 
-        User user = userService.getUserByKeycloakId(userKeycloakId);
+        User user = userService.getCurrentUser();
 
         return switch (user.getRole()) {
             case COACH -> courseService.getCourses();
             case STUDENT -> courseRepository.findAllForStudentOrderByName(user.getId());
-            default -> throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+            default -> throw new ForbiddenException("User with keycloakId=" + user.getKeycloakId()
                     + " is not allowed to view courses.");
         };
     }
 
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
-    public Course getVisibleCourse(UUID userKeycloakId, UUID courseId) {
-        log.info("getVisibleCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+    /** One course, if the caller may see it. */
+    @CoachOrStudent
+    public Course getVisibleCourse(UUID courseId) {
+        log.info("getVisibleCourse called for courseId={}", courseId);
 
         Course course = courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
         return course;
     }
 }

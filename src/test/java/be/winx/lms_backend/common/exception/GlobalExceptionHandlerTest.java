@@ -1,5 +1,8 @@
 package be.winx.lms_backend.common.exception;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -11,6 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,6 +75,20 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("Invalid service method arguments return 400 with one error per parameter")
+    void givenConstraintViolation_whenHandled_thenReturns400WithParameterErrors() throws NoSuchMethodException {
+        Method rename = Renamer.class.getDeclaredMethod("rename", String.class);
+        var violations = Validation.buildDefaultValidatorFactory().getValidator().forExecutables()
+                .validateParameters(new Renamer(), rename, new Object[]{" "});
+
+        ResponseEntity<List<ErrorResponse>> response =
+                handler.handleConstraintViolation(new ConstraintViolationException(violations));
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse("name", "name is required")), response.getBody());
+    }
+
+    @Test
     @DisplayName("Path or query parameter of the wrong type returns 400 with the parameter name")
     void givenTypeMismatch_whenHandled_thenReturns400WithParameterName() {
         MethodArgumentTypeMismatchException ex = mock(MethodArgumentTypeMismatchException.class);
@@ -109,5 +127,11 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertEquals(List.of(new ErrorResponse(null, "An unexpected error occurred")), response.getBody());
+    }
+
+    static class Renamer {
+
+        void rename(@NotBlank(message = "name is required") String name) {
+        }
     }
 }

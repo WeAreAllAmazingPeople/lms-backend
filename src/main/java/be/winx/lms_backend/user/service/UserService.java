@@ -2,23 +2,35 @@ package be.winx.lms_backend.user.service;
 
 import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.AuthenticatedUser;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import be.winx.lms_backend.user.service.KeycloakUserService.ProfileSnapshot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.Locale;
 import java.util.UUID;
 
+/**
+ * The users of the LMS. Every method works on the <b>caller</b> (from {@link CurrentUser}), except
+ * {@link #getUserById}: nobody can read or change another user's profile by passing their id.
+ */
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class UserService {
 
@@ -26,15 +38,32 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final KeycloakUserService keycloakUserService;
+    private final CurrentUser currentUser;
+    private final TokenClaims tokenClaims;
 
-    public UserService(UserRepository userRepository, KeycloakUserService keycloakUserService) {
+    public UserService(UserRepository userRepository, KeycloakUserService keycloakUserService,
+                       CurrentUser currentUser, TokenClaims tokenClaims) {
         this.userRepository = userRepository;
         this.keycloakUserService = keycloakUserService;
+        this.currentUser = currentUser;
+        this.tokenClaims = tokenClaims;
     }
 
+    /**
+     * Get-or-create of the caller's {@code users} row, from the claims of their access token.
+     * The claims are checked even for an existing user, so a token without a role or display name is always refused.
+     *
+     * @throws be.winx.lms_backend.common.exception.ForbiddenException when the token lacks a required claim
+     */
     @Transactional
-    public ProvisionResult provisionUser(UUID keycloakId, String displayName, String email, Role role) {
-        log.info("provisionUser called for keycloakId={}", keycloakId);
+    @AuthenticatedUser
+    public ProvisionResult provisionCurrentUser() {
+        UUID keycloakId = currentUser.keycloakId();
+        log.info("provisionCurrentUser called for keycloakId={}", keycloakId);
+
+        Role role = tokenClaims.role();
+        String displayName = tokenClaims.displayName();
+        String email = tokenClaims.email();
 
         return userRepository.findByKeycloakId(keycloakId)
                 // An existing profile is not overwritten from the token: after PUT /api/users/me the token
@@ -47,8 +76,15 @@ public class UserService {
                 });
     }
 
-    public User getUserByKeycloakId(UUID keycloakId) {
-        log.info("getUserByKeycloakId called for keycloakId={}", keycloakId);
+    /**
+     * The caller's {@code users} row. Other services use this to find out who is calling.
+     *
+     * @throws NotFoundException when the caller was never provisioned
+     */
+    @AuthenticatedUser
+    public User getCurrentUser() {
+        UUID keycloakId = currentUser.keycloakId();
+        log.info("getCurrentUser called for keycloakId={}", keycloakId);
 
         return userRepository.findByKeycloakId(keycloakId)
                 .orElseThrow(() -> NotFoundException.userNotFoundByKeycloakId(keycloakId));
@@ -60,10 +96,14 @@ public class UserService {
      * is put back so both stay in sync. Our users table keeps a copy for queries such as course participants.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public User updateProfile(UUID keycloakId, String displayName, String email) {
-        log.info("updateProfile called for keycloakId={}", keycloakId);
+    @AuthenticatedUser
+    public User updateCurrentUserProfile(
+            @NotBlank(message = "display name is required") @Size(max = 255, message = "display name is too long") String displayName,
+            @NotBlank(message = "email is required") @Email(message = "email is not valid") String email) {
+        log.info("updateCurrentUserProfile called");
+        User user = getCurrentUser();
+        UUID keycloakId = user.getKeycloakId();
 
-        User user = getUserByKeycloakId(keycloakId);
         String newDisplayName = displayName.trim();
         String newEmail = email.trim().toLowerCase(Locale.ROOT);
         boolean emailChange = !newEmail.equals(user.getEmail());
@@ -104,6 +144,7 @@ public class UserService {
         }
     }
 
+    @CoachOnly
     public User getUserById(UUID userId) {
         log.info("getUserById called for userId={}", userId);
 

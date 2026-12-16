@@ -8,9 +8,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,35 +28,28 @@ public class CodelabController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CodelabDto createCodelab(@AuthenticationPrincipal Jwt jwt,
-                                    @RequestBody @Valid CreateCodelabRequest request) {
-        log.info("POST /api/codelabs called by keycloakId={}", jwt.getSubject());
+    public CodelabDto createCodelab(@RequestBody @Valid CreateCodelabRequest request) {
+        log.info("POST /api/codelabs called");
         return codelabMapper.toDto(codelabService.createCodelab(request.name(), request.description(), request.url(), request.submoduleId()));
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('COACH')")
-    public List<CodelabDto> getAllCodelabs(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /api/codelabs called by keycloakId={}", jwt.getSubject());
+    public List<CodelabDto> getAllCodelabs() {
+        log.info("GET /api/codelabs called");
         return codelabMapper.toDto(codelabService.getAllCodelabs());
     }
 
     @PutMapping(path = "/{codelabId}")
-    @PreAuthorize("hasRole('COACH')")
-    public CodelabDto updateCodelab(@AuthenticationPrincipal Jwt jwt,
-                                    @PathVariable UUID codelabId,
+    public CodelabDto updateCodelab(@PathVariable UUID codelabId,
                                     @RequestBody @Valid UpdateCodelabRequest request) {
-        log.info("PUT /api/codelabs/{} called by keycloakId={}", codelabId, jwt.getSubject());
+        log.info("PUT /api/codelabs/{} called", codelabId);
         return codelabMapper.toDto(codelabService.updateCodelab(codelabId, request.name(), request.description(), request.url()));
     }
 
     @GetMapping(path = "/{codelabId}")
-    @PreAuthorize("hasRole('COACH')")
-    public CodelabDto getCodelab(@AuthenticationPrincipal Jwt jwt,
-                                 @PathVariable UUID codelabId) {
-        log.info("GET /api/codelabs/{} called by keycloakId={}", codelabId, jwt.getSubject());
+    public CodelabDto getCodelab(@PathVariable UUID codelabId) {
+        log.info("GET /api/codelabs/{} called", codelabId);
         return codelabMapper.toDto(codelabService.getCodelab(codelabId));
     }
 

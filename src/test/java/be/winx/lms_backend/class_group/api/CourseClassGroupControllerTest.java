@@ -20,9 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,31 +40,11 @@ class CourseClassGroupControllerTest {
     private ClassGroupService classGroupService;
 
     @Test
-    void getClassGroupsForCourse_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get(URI, UUID.randomUUID()).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupsForCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get(URI, UUID.randomUUID())
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
     void getClassGroupsForCourse_returnsIdAndNameOfEveryClass() throws Exception {
         UUID userKeycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         ClassGroup classGroup = savedClassGroup("JAVA_2026_11");
-        when(classGroupService.getClassGroupsForCourse(eq(userKeycloakId), eq(courseId)))
+        when(classGroupService.getClassGroupsForCourse(eq(courseId)))
                 .thenReturn(List.of(classGroup));
 
         mockMvc.perform(get(URI, courseId)
@@ -84,7 +62,7 @@ class CourseClassGroupControllerTest {
     @Test
     void getClassGroupsForCourse_whenCourseDoesNotExist_returns404() throws Exception {
         UUID courseId = UUID.randomUUID();
-        when(classGroupService.getClassGroupsForCourse(any(), eq(courseId)))
+        when(classGroupService.getClassGroupsForCourse(eq(courseId)))
                 .thenThrow(NotFoundException.courseNotFound(courseId));
 
         mockMvc.perform(get(URI, courseId)

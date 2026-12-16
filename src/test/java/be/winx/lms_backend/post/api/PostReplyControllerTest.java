@@ -30,19 +30,6 @@ class PostReplyControllerTest {
     private PostService postService;
 
     @Test
-    void createReply_asAdmin_returns403() throws Exception {
-        mockMvc.perform(post("/api/posts/{postId}/replies", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"content": "No, I am stuck there too."}
-                                """))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(postService);
-    }
-
-    @Test
     void createReply_withBlankContent_returns400() throws Exception {
         mockMvc.perform(post("/api/posts/{postId}/replies", UUID.randomUUID())
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))

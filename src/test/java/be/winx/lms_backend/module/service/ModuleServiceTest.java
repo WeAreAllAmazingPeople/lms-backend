@@ -84,7 +84,7 @@ class ModuleServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> moduleService.getModulesForCourse(UUID.randomUUID(), courseId))
+        assertThatThrownBy(() -> moduleService.getModulesForCourse(courseId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(enrollmentService, moduleRepository);
@@ -96,7 +96,7 @@ class ModuleServiceTest {
         UUID moduleId = UUID.randomUUID();
         when(courseModuleRepository.existsById(new CourseModuleId(courseId, moduleId))).thenReturn(false);
 
-        assertThatThrownBy(() -> moduleService.getModuleForCourse(UUID.randomUUID(), courseId, moduleId))
+        assertThatThrownBy(() -> moduleService.getModuleForCourse(courseId, moduleId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(moduleRepository);
@@ -107,9 +107,9 @@ class ModuleServiceTest {
         UUID userKeycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         doThrow(new ForbiddenException("Not allowed to view this course"))
-                .when(enrollmentService).assertCanViewCourse(userKeycloakId, courseId);
+                .when(enrollmentService).assertCanViewCourse(courseId);
 
-        assertThatThrownBy(() -> moduleService.getModuleForCourse(userKeycloakId, courseId, UUID.randomUUID()))
+        assertThatThrownBy(() -> moduleService.getModuleForCourse(courseId, UUID.randomUUID()))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(courseModuleRepository, moduleRepository);

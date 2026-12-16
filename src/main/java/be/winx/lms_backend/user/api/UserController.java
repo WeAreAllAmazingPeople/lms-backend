@@ -1,7 +1,6 @@
 package be.winx.lms_backend.user.api;
 
 import be.winx.lms_backend.user.api.dto.UserDto;
-import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.request.UpdateUserRequest;
 import be.winx.lms_backend.user.service.ProvisionResult;
 import be.winx.lms_backend.user.service.UserService;
@@ -9,14 +8,15 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.*;
+import java.util.UUID;
 
+/**
+ * REST endpoints for users. Translates HTTP to Java and back (validation, status codes, DTOs):
+ * who may do what, and who the caller is, is decided in {@link UserService}.
+ */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -25,25 +25,17 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
-    private final TokenClaims tokenClaims;
 
-    public UserController(UserService userService, UserMapper userMapper, TokenClaims tokenClaims) {
+    public UserController(UserService userService, UserMapper userMapper) {
         this.userService = userService;
         this.userMapper = userMapper;
-        this.tokenClaims = tokenClaims;
     }
 
     @PostMapping(path = "/me", produces = "application/json")
-    public ResponseEntity<UserDto> provisionCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        log.info("POST /api/users/me called by keycloakId={}", jwt.getSubject());
+    public ResponseEntity<UserDto> provisionCurrentUser() {
+        log.info("POST /api/users/me called");
 
-        Role role = tokenClaims.role(jwt);
-        ProvisionResult result = userService.provisionUser(
-                tokenClaims.keycloakId(jwt),
-                tokenClaims.displayName(jwt),
-                tokenClaims.email(jwt),
-                role
-        );
+        ProvisionResult result = userService.provisionCurrentUser();
         UserDto body = userMapper.toDto(result.user());
 
         if (result.created()) {
@@ -52,29 +44,26 @@ public class UserController {
         return ResponseEntity.ok(body);
     }
 
-
     @GetMapping(path = "/me", produces = "application/json")
-    public UserDto getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /api/users/me called by keycloakId={}", jwt.getSubject());
+    public UserDto getCurrentUser() {
+        log.info("GET /api/users/me called");
 
-        return userMapper.toDto(userService.getUserByKeycloakId(UUID.fromString(jwt.getSubject())));
+        return userMapper.toDto(userService.getCurrentUser());
     }
 
     @PutMapping(path = "/me", produces = "application/json")
-    public UserDto updateCurrentUser(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateUserRequest updateUserRequest) {
-        log.info("PUT /api/users/me called by keycloakId={}", jwt.getSubject());
+    public UserDto updateCurrentUser(@Valid @RequestBody UpdateUserRequest updateUserRequest) {
+        log.info("PUT /api/users/me called");
 
-        return userMapper.toDto(userService.updateProfile(
-                tokenClaims.keycloakId(jwt),
+        return userMapper.toDto(userService.updateCurrentUserProfile(
                 updateUserRequest.displayName(),
                 updateUserRequest.email()
         ));
     }
 
     @GetMapping(path = "/{userId}", produces = "application/json")
-    @PreAuthorize("hasRole('COACH')")
-    public UserDto getUser(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
-        log.info("GET /api/users/{} called by keycloakId={}", userId, jwt.getSubject());
+    public UserDto getUser(@PathVariable UUID userId) {
+        log.info("GET /api/users/{} called", userId);
 
         return userMapper.toDto(userService.getUserById(userId));
     }

@@ -2,10 +2,12 @@ package be.winx.lms_backend.user.service;
 
 import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import be.winx.lms_backend.user.service.KeycloakUserService.ProfileSnapshot;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -25,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -39,16 +42,36 @@ class UserServiceTest {
     @Mock
     private KeycloakUserService keycloakUserService;
 
+    @Mock
+    private CurrentUser currentUser;
+
+    @Mock
+    private TokenClaims tokenClaims;
+
     @InjectMocks
     private UserService userService;
 
+    /** The Keycloak id of the caller: services never take it as a parameter, they ask {@link CurrentUser}. */
+    private final UUID keycloakId = UUID.randomUUID();
+
+    @BeforeEach
+    void authenticateCaller() {
+        lenient().when(currentUser.keycloakId()).thenReturn(keycloakId);
+    }
+
+    private void tokenHasClaims(String displayName, String email, Role role) {
+        when(tokenClaims.displayName()).thenReturn(displayName);
+        when(tokenClaims.email()).thenReturn(email);
+        when(tokenClaims.role()).thenReturn(role);
+    }
+
     @Test
-    void provisionUser_whenUserAlreadyExists_returnsItWithoutOverwritingFromToken() {
-        UUID keycloakId = UUID.randomUUID();
+    void provisionCurrentUser_whenUserAlreadyExists_returnsItWithoutOverwritingFromToken() {
         User existing = new User(keycloakId, "Current name", "current@example.com", Role.STUDENT);
+        tokenHasClaims("Stale name", "stale@example.com", Role.STUDENT);
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(existing));
 
-        ProvisionResult result = userService.provisionUser(keycloakId, "Stale name", "stale@example.com", Role.STUDENT);
+        ProvisionResult result = userService.provisionCurrentUser();
 
         assertThat(result.created()).isFalse();
         assertThat(result.user()).isSameAs(existing);
@@ -58,13 +81,13 @@ class UserServiceTest {
     }
 
     @Test
-    void provisionUser_whenUserDoesNotExist_createsNewUser() {
-        UUID keycloakId = UUID.randomUUID();
+    void provisionCurrentUser_whenUserDoesNotExist_createsNewUserFromTokenClaims() {
         User existing = new User(keycloakId, "New name", "new@example.com", Role.STUDENT);
+        tokenHasClaims("New name", "new@example.com", Role.STUDENT);
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenReturn(existing);
 
-        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com", Role.STUDENT);
+        ProvisionResult result = userService.provisionCurrentUser();
 
         assertThat(result.created()).isTrue();
         assertThat(result.user()).isSameAs(existing);
@@ -74,12 +97,11 @@ class UserServiceTest {
     }
 
     @Test
-    void getUserByKeycloakId_whenUserAlreadyExists_returnsUser() {
-        UUID keycloakId = UUID.randomUUID();
+    void getCurrentUser_whenUserAlreadyExists_returnsUser() {
         User existing = new User(keycloakId, "New name", "new@example.com", Role.STUDENT);
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(existing));
 
-        User foundUser = userService.getUserByKeycloakId(keycloakId);
+        User foundUser = userService.getCurrentUser();
 
         assertThat(foundUser)
                 .usingRecursiveComparison()
@@ -87,11 +109,10 @@ class UserServiceTest {
     }
 
     @Test
-    void getUserByKeycloakId_whenUserDoesNotExist_throwNotFoundException() {
-        UUID keycloakId = UUID.randomUUID();
+    void getCurrentUser_whenUserDoesNotExist_throwNotFoundException() {
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.getUserByKeycloakId(keycloakId))
+        assertThatThrownBy(() -> userService.getCurrentUser())
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("User with keycloakId " + keycloakId + " not found.");
     }
@@ -103,12 +124,11 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_newDisplayNameAndEmail_trimsAndNormalizes_updatesKeycloakThenDatabase() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_newDisplayNameAndEmail_trimsAndNormalizes_updatesKeycloakThenDatabase() {
         User user = existingUser(keycloakId);
         when(userRepository.saveAndFlush(user)).thenReturn(user);
 
-        User result = userService.updateProfile(keycloakId, " Ada Lovelace ", " New@Example.com ");
+        User result = userService.updateCurrentUserProfile(" Ada Lovelace ", " New@Example.com ");
 
         InOrder inOrder = inOrder(keycloakUserService, userRepository);
         inOrder.verify(keycloakUserService).updateProfile(keycloakId, "Ada Lovelace", "new@example.com");
@@ -118,24 +138,22 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_nothingChanged_doesNotCallKeycloak() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_nothingChanged_doesNotCallKeycloak() {
         User user = existingUser(keycloakId);
         when(userRepository.saveAndFlush(user)).thenReturn(user);
 
-        userService.updateProfile(keycloakId, "Ada", "ada@example.com");
+        userService.updateCurrentUserProfile("Ada", "ada@example.com");
 
         verifyNoInteractions(keycloakUserService);
         verify(userRepository).saveAndFlush(user);
     }
 
     @Test
-    void updateProfile_emailTakenInDatabase_throwsConflictBeforeCallingKeycloak() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_emailTakenInDatabase_throwsConflictBeforeCallingKeycloak() {
         existingUser(keycloakId);
         when(userRepository.existsByEmailAndKeycloakIdNot("taken@example.com", keycloakId)).thenReturn(true);
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "taken@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Ada", "taken@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists")
                 .extracting("status").isEqualTo(HttpStatus.CONFLICT);
@@ -145,13 +163,12 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_emailAlreadyExistsInKeycloak_doesNotTouchDatabase() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_emailAlreadyExistsInKeycloak_doesNotTouchDatabase() {
         User user = existingUser(keycloakId);
         doThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT))
                 .when(keycloakUserService).updateProfile(keycloakId, "Other", "taken@example.com");
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Other", "taken@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Other", "taken@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists");
 
@@ -161,14 +178,13 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_emailConflictInDatabaseAfterKeycloakUpdate_restoresKeycloakAndThrowsConflict() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_emailConflictInDatabaseAfterKeycloakUpdate_restoresKeycloakAndThrowsConflict() {
         User user = existingUser(keycloakId);
         ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
         when(keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new DataIntegrityViolationException("duplicate email"));
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Ada", "new@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists")
                 .extracting("status").isEqualTo(HttpStatus.CONFLICT);
@@ -177,22 +193,20 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_databaseUnavailableAfterKeycloakUpdate_restoresKeycloakAndRethrows() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_databaseUnavailableAfterKeycloakUpdate_restoresKeycloakAndRethrows() {
         User user = existingUser(keycloakId);
         ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
         when(keycloakUserService.updateProfile(keycloakId, "Bloom", "ada@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new QueryTimeoutException("db down"));
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "ada@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Bloom", "ada@example.com"))
                 .isInstanceOf(QueryTimeoutException.class);
 
         verify(keycloakUserService).restoreProfile(keycloakId, previous);
     }
 
     @Test
-    void updateProfile_restoreFails_keepsOriginalErrorWithRestoreFailureSuppressed() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_restoreFails_keepsOriginalErrorWithRestoreFailureSuppressed() {
         User user = existingUser(keycloakId);
         ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
         when(keycloakUserService.updateProfile(keycloakId, "Bloom", "ada@example.com")).thenReturn(previous);
@@ -201,17 +215,16 @@ class UserServiceTest {
         IllegalStateException restoreFailure = new IllegalStateException("Keycloak down");
         doThrow(restoreFailure).when(keycloakUserService).restoreProfile(keycloakId, previous);
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "ada@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Bloom", "ada@example.com"))
                 .isSameAs(dbFailure)
                 .hasSuppressedException(restoreFailure);
     }
 
     @Test
-    void updateProfile_userNotFound_throwsNotFoundException() {
-        UUID keycloakId = UUID.randomUUID();
+    void updateCurrentUserProfile_userNotFound_throwsNotFoundException() {
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "ada@example.com"))
+        assertThatThrownBy(() -> userService.updateCurrentUserProfile("Ada", "ada@example.com"))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(keycloakUserService);

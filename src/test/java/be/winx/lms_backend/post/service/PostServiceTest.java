@@ -59,12 +59,11 @@ class PostServiceTest {
 
     @Test
     void createPost_whenUserMayNotAccessClass_throwsForbiddenExceptionAndSavesNothing() {
-        UUID userKeycloakId = UUID.randomUUID();
         UUID classGroupId = UUID.randomUUID();
         doThrow(new ForbiddenException("Not allowed"))
-                .when(enrollmentService).assertCanAccessClassGroup(userKeycloakId, classGroupId);
+                .when(enrollmentService).assertCanAccessClassGroup(classGroupId);
 
-        assertThatThrownBy(() -> postService.createPost(userKeycloakId, classGroupId, UUID.randomUUID(), "Help!", null))
+        assertThatThrownBy(() -> postService.createPost(classGroupId, UUID.randomUUID(), "Help!", null))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(codelabPostRepository);
@@ -74,10 +73,10 @@ class PostServiceTest {
     void createPost_whenCodelabIsNotPartOfClass_throwsNotFoundExceptionAndSavesNothing() {
         UUID classGroupId = UUID.randomUUID();
         UUID codelabId = UUID.randomUUID();
-        doThrow(NotFoundException.codelabNotFound(codelabId))
-                .when(codelabService).assertCodelabPartOfClass(classGroupId, codelabId);
+        when(codelabService.getCodelabOfClass(classGroupId, codelabId))
+                .thenThrow(NotFoundException.codelabNotFound(codelabId));
 
-        assertThatThrownBy(() -> postService.createPost(UUID.randomUUID(), classGroupId, codelabId, "Help!", null))
+        assertThatThrownBy(() -> postService.createPost(classGroupId, codelabId, "Help!", null))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Codelab with Id " + codelabId + " not found.");
 
@@ -89,7 +88,7 @@ class PostServiceTest {
         UUID postId = UUID.randomUUID();
         when(codelabPostRepository.findById(postId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> postService.createReply(UUID.randomUUID(), postId, "Me too.", null))
+        assertThatThrownBy(() -> postService.createReply(postId, "Me too.", null))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Post with Id " + postId + " not found.");
 
@@ -98,17 +97,16 @@ class PostServiceTest {
 
     @Test
     void createReply_checksAccessOnTheClassOfThePost() {
-        UUID userKeycloakId = UUID.randomUUID();
         CodelabPost post = post();
         UUID classGroupOfPost = post.getClassGroup().getId();
         when(codelabPostRepository.findById(post.getId())).thenReturn(Optional.of(post));
         doThrow(new ForbiddenException("Not allowed"))
-                .when(enrollmentService).assertCanAccessClassGroup(userKeycloakId, classGroupOfPost);
+                .when(enrollmentService).assertCanAccessClassGroup(classGroupOfPost);
 
-        assertThatThrownBy(() -> postService.createReply(userKeycloakId, post.getId(), "Me too.", null))
+        assertThatThrownBy(() -> postService.createReply(post.getId(), "Me too.", null))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(enrollmentService).assertCanAccessClassGroup(userKeycloakId, classGroupOfPost);
+        verify(enrollmentService).assertCanAccessClassGroup(classGroupOfPost);
         verifyNoInteractions(codelabPostReplyRepository);
     }
 
@@ -123,7 +121,7 @@ class PostServiceTest {
         when(codelabPostReplyRepository.findAllByClassGroupIdAndCodelabIdWithAuthor(any(), any()))
                 .thenReturn(List.of(firstReply, secondReply));
 
-        List<PostThread> threads = postService.getDiscussion(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        List<PostThread> threads = postService.getDiscussion(UUID.randomUUID(), UUID.randomUUID());
 
         assertThat(threads).extracting(PostThread::post).containsExactly(postWithReplies, postWithoutReplies);
         assertThat(threads.get(0).replies()).containsExactly(firstReply, secondReply);

@@ -5,6 +5,7 @@ import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.service.CodelabService;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.post.domain.CodelabPost;
 import be.winx.lms_backend.post.domain.CodelabPostReply;
@@ -13,10 +14,14 @@ import be.winx.lms_backend.post.repository.CodelabPostReplyRepository;
 import be.winx.lms_backend.post.repository.CodelabPostRepository;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Map;
@@ -27,6 +32,7 @@ import java.util.stream.Collectors;
  * The discussion on a codelab within a class: posts and their replies (CDD-2, see docs/domain-rules.md §8).
  */
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class PostService {
 
@@ -53,12 +59,15 @@ public class PostService {
         this.userService = userService;
     }
 
+    /** Starts a thread, written by the caller. */
     @Transactional
-    public CodelabPost createPost(UUID userKeycloakId, UUID classGroupId, UUID codelabId, String content, Mood mood) {
-        log.info("createPost called by keycloakId={} for classGroupId={} and codelabId={}", userKeycloakId, classGroupId, codelabId);
+    @CoachOrStudent
+    public CodelabPost createPost(UUID classGroupId, UUID codelabId,
+                                  @NotBlank @Size(max = 1000) String content, @Nullable Mood mood) {
+        log.info("createPost called for classGroupId={} and codelabId={}", classGroupId, codelabId);
 
-        DiscussionContext context = getAccessibleDiscussionContext(userKeycloakId, classGroupId, codelabId);
-        User author = userService.getUserByKeycloakId(userKeycloakId);
+        DiscussionContext context = getAccessibleDiscussionContext(classGroupId, codelabId);
+        User author = userService.getCurrentUser();
 
         CodelabPost created = codelabPostRepository.save(
                 new CodelabPost(context.classGroup(), context.codelab(), author, content, mood));
@@ -67,15 +76,17 @@ public class PostService {
         return created;
     }
 
+    /** Replies to a post, as the caller. */
     @Transactional
-    public CodelabPostReply createReply(UUID userKeycloakId, UUID postId, String content, Mood mood) {
-        log.info("createReply called by keycloakId={} for postId={}", userKeycloakId, postId);
+    @CoachOrStudent
+    public CodelabPostReply createReply(UUID postId, @NotBlank @Size(max = 1000) String content, @Nullable Mood mood) {
+        log.info("createReply called for postId={}", postId);
 
         CodelabPost post = codelabPostRepository.findById(postId)
                 .orElseThrow(() -> NotFoundException.postNotFound(postId));
 
-        getAccessibleDiscussionContext(userKeycloakId, post.getClassGroup().getId(), post.getCodelab().getId());
-        User author = userService.getUserByKeycloakId(userKeycloakId);
+        getAccessibleDiscussionContext(post.getClassGroup().getId(), post.getCodelab().getId());
+        User author = userService.getCurrentUser();
 
         CodelabPostReply created = codelabPostReplyRepository.save(
                 new CodelabPostReply(post, author, content, mood));
@@ -84,10 +95,12 @@ public class PostService {
         return created;
     }
 
-    public List<PostThread> getDiscussion(UUID userKeycloakId, UUID classGroupId, UUID codelabId) {
-        log.info("getDiscussion called by keycloakId={} for classGroupId={} and codelabId={}", userKeycloakId, classGroupId, codelabId);
+    /** The threads on a codelab within a class, oldest first. */
+    @CoachOrStudent
+    public List<PostThread> getDiscussion(UUID classGroupId, UUID codelabId) {
+        log.info("getDiscussion called for classGroupId={} and codelabId={}", classGroupId, codelabId);
 
-        getAccessibleDiscussionContext(userKeycloakId, classGroupId, codelabId);
+        getAccessibleDiscussionContext(classGroupId, codelabId);
 
         List<CodelabPost> posts = codelabPostRepository.findAllByClassGroupIdAndCodelabIdWithAuthor(classGroupId, codelabId);
         Map<UUID, List<CodelabPostReply>> repliesByPostId = codelabPostReplyRepository
@@ -101,14 +114,13 @@ public class PostService {
     }
 
     /**
-     * Checks that the class and codelab exist, that the user may access the class, and that the codelab
-     * is part of the class's course. Returns the class and codelab, so callers don't fetch them again.
+     * Checks that the class exists, that the caller may access it, and that the codelab exists and is part of
+     * the class's course. Returns the class and codelab, so callers don't fetch them again.
      */
-    private DiscussionContext getAccessibleDiscussionContext(UUID userKeycloakId, UUID classGroupId, UUID codelabId) {
+    private DiscussionContext getAccessibleDiscussionContext(UUID classGroupId, UUID codelabId) {
         ClassGroup classGroup = classGroupService.getClassGroupById(classGroupId);
-        Codelab codelab = codelabService.getCodelab(codelabId);
-        enrollmentService.assertCanAccessClassGroup(userKeycloakId, classGroupId);
-        codelabService.assertCodelabPartOfClass(classGroupId, codelabId);
+        enrollmentService.assertCanAccessClassGroup(classGroupId);
+        Codelab codelab = codelabService.getCodelabOfClass(classGroupId, codelabId);
 
         return new DiscussionContext(classGroup, codelab);
     }
