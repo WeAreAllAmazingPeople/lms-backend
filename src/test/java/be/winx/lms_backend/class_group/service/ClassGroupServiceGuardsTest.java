@@ -63,7 +63,6 @@ class ClassGroupServiceGuardsTest {
                 denied("linkCourse", "STUDENT", s -> s.linkCourse(ID, ID)),
                 denied("getClassGroupById", "ADMIN", s -> s.getClassGroupById(ID)),
                 denied("getAllClassGroups", "ADMIN", s -> s.getAllClassGroups()),
-                denied("getMyClassGroups", "COACH", s -> s.getMyClassGroups()),
                 denied("getMyClassGroups", "ADMIN", s -> s.getMyClassGroups()),
                 denied("getClassGroupOverview", "ADMIN", s -> s.getClassGroupOverview(ID)),
                 denied("getClassGroupsForCourse", "ADMIN", s -> s.getClassGroupsForCourse(ID)),

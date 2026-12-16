@@ -116,14 +116,19 @@ public class ClassGroupService {
         return classGroupRepository.findAll();
     }
 
-    /** The classes the caller, a student, is enrolled in. */
-    @StudentOnly
+    /** The caller's classes: the ones a coach teaches, or the ones a student is enrolled in. */
+    @CoachOrStudent
     public List<ClassGroup> getMyClassGroups() {
         log.info("getMyClassGroups called");
 
-        User student = userService.getCurrentUser();
+        User user = userService.getCurrentUser();
 
-        return enrollmentRepository.findClassGroupsByStudentId(student.getId());
+        return switch (user.getRole()) {
+            case COACH -> classGroupRepository.findAllByCoachesIdOrderByName(user.getId());
+            case STUDENT -> enrollmentRepository.findClassGroupsByStudentId(user.getId());
+            case ADMIN -> throw new ForbiddenException("User with keycloakId=" + user.getKeycloakId()
+                    + " is not allowed to view their class groups.");
+        };
     }
 
     /** The class and its members, for a coach or student of that class (domain-rules §5). */

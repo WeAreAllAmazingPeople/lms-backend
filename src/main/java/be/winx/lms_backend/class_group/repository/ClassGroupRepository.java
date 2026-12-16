@@ -41,4 +41,6 @@ public interface ClassGroupRepository extends JpaRepository<ClassGroup, UUID> {
             order by cg.name
             """)
     List<ClassGroup> findAllFollowingCodelabOrderByName(@Param("codelabId") UUID codelabId);
+
+    List<ClassGroup> findAllByCoachesIdOrderByName(UUID coachId);
 }
