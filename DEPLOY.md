@@ -81,6 +81,23 @@ Check the backend alone: `<BACKEND_URL>/api/health` must answer 200 (this is the
 
 The backend is also an MCP server (Spring AI, transport *Streamable HTTP*): `<BACKEND_URL>/mcp`. How to connect Claude, Copilot and other assistants is on the overview page of the FODFIN Java 2026 final projects.
 
+## Read the logs on AWS (GitHub Codespace)
+
+No AWS CLI on your laptop needed: this repository has a codespace with the AWS CLI and a script that shows the logs of the backend on AWS.
+
+1. Once, a **repository admin** adds the access key of the team as **repository Codespaces secrets**: *Settings → Secrets and variables → Codespaces → New repository secret*, names `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Use the same values as the secrets of the GitHub environment `prod`: GitHub never shows a saved secret again, so take them from where the team keeps the key, or ask the trainer. From then on every codespace of this repository gets them, for every team member.
+2. *Code → Codespaces → Create codespace on main*. It is ready in about a minute.
+3. In its terminal:
+
+   | Command | Shows |
+   |---|---|
+   | `bash .devcontainer/aws-logs.sh` | the last hour, then follows new lines (`Ctrl+C` to stop) |
+   | `bash .devcontainer/aws-logs.sh 30m` | the same, from 30 minutes ago (`2h`, `1d`, ...) |
+   | `bash .devcontainer/aws-logs.sh errors 1d` | only lines with `ERROR` or `Exception` |
+   | `bash .devcontainer/aws-logs.sh stopped` | why the last containers stopped: crash, failed health check, out of memory |
+
+The key can only read the logs of this backend. When *Deploy backend (PROD)* rolls back, start with `stopped`, then `errors`: look for `APPLICATION FAILED TO START`. Stop the codespace when you are done (*Code → Codespaces → … → Stop*): it uses your free Codespaces hours.
+
 ## After the demos
 
 Your coach removes all AWS resources with one script. The database and Keycloak are not on AWS and are not touched.

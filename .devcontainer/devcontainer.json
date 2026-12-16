@@ -1,0 +1,25 @@
+{
+  // A GitHub Codespace to read the logs of our backend on AWS (ECS Express Mode, Fargate), without installing anything.
+  // Start it: Code → Codespaces → Create codespace on main. Then run: bash .devcontainer/aws-logs.sh
+  "name": "AWS logs of fodfin-winx",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/aws-cli:1": {}
+  },
+  // Best set once as repository Codespaces secrets (Settings → Secrets and variables → Codespaces); otherwise Codespaces asks for them.
+  // Use the access key of the team: the same values as the GitHub Actions secrets of the environment prod.
+  "secrets": {
+    "AWS_ACCESS_KEY_ID": {
+      "description": "Access key id of the team (the same as the secret AWS_ACCESS_KEY_ID of the GitHub environment prod)."
+    },
+    "AWS_SECRET_ACCESS_KEY": {
+      "description": "Secret access key of the team (the same as the secret AWS_SECRET_ACCESS_KEY of the GitHub environment prod)."
+    }
+  },
+  "containerEnv": {
+    "AWS_REGION": "eu-west-3",
+    "AWS_DEFAULT_REGION": "eu-west-3",
+    "AWS_PAGER": ""
+  },
+  "postAttachCommand": "echo 'Logs of the backend on AWS: bash .devcontainer/aws-logs.sh   (help: bash .devcontainer/aws-logs.sh help)'"
+}
