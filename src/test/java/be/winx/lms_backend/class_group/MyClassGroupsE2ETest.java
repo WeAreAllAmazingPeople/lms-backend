@@ -3,6 +3,8 @@ package be.winx.lms_backend.class_group;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.E2ETestBase;
+import be.winx.lms_backend.course.domain.Course;
+import be.winx.lms_backend.course.repository.CourseRepository;
 import be.winx.lms_backend.enrollment.domain.Enrollment;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
@@ -29,13 +31,19 @@ class MyClassGroupsE2ETest extends E2ETestBase {
     private UserRepository userRepository;
 
     @Autowired
+    private CourseRepository courseRepository;
+
+    @Autowired
     private EnrollmentRepository enrollmentRepository;
 
     @Test
     void student_seesOnlyTheClassGroupsTheyAreEnrolledIn() throws Exception {
         User coach = userRepository.save(new User(UUID.randomUUID(), "testCoach", "coach@test.test", Role.COACH));
         User student = userRepository.save(new User(UUID.randomUUID(), "testStudent", "student@test.test", Role.STUDENT));
-        ClassGroup enrolledClass = classGroupRepository.save(new ClassGroup("JAVA_2026_09", coach));
+        Course course = courseRepository.save(new Course("Java 2026"));
+        ClassGroup enrolledClass = new ClassGroup("JAVA_2026_09", coach);
+        enrolledClass.linkCourse(course);
+        classGroupRepository.save(enrolledClass);
         classGroupRepository.save(new ClassGroup("DOTNET_2026_09", coach));
         enrollmentRepository.save(new Enrollment(student, enrolledClass));
 
@@ -46,7 +54,8 @@ class MyClassGroupsE2ETest extends E2ETestBase {
                         status().isOk(),
                         jsonPath("$", hasSize(1)),
                         jsonPath("$[0].id").value(enrolledClass.getId().toString()),
-                        jsonPath("$[0].name").value("JAVA_2026_09")
+                        jsonPath("$[0].name").value("JAVA_2026_09"),
+                        jsonPath("$[0].courseId").value(course.getId().toString())
                 );
     }
 }
