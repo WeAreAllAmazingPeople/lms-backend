@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Happy path for PRO-2 to PRO-4: a student gets their progress on a course of their class, with the
- * counts per course, module and submodule and the status of every codelab.
+ * counts per course, module and submodule and the status of every codelab, in the order of the course.
  */
 class CourseProgressE2ETest extends E2ETestBase {
 
@@ -87,8 +87,9 @@ class CourseProgressE2ETest extends E2ETestBase {
 
         Codelab done = codelabRepository.save(new Codelab("Create a class", "Learn how to create a class.", null));
         Codelab notStarted = codelabRepository.save(new Codelab("Inheritance", "Learn how to extend a class.", null));
-        submoduleCodelabRepository.save(new SubmoduleCodelab(submodule, done, 0));
+        // Saved out of order: the progress must follow the position, not the insertion order.
         submoduleCodelabRepository.save(new SubmoduleCodelab(submodule, notStarted, 1));
+        submoduleCodelabRepository.save(new SubmoduleCodelab(submodule, done, 0));
 
         ClassGroup classGroup = new ClassGroup("CLASS_" + UUID.randomUUID(), coach);
         classGroup.linkCourse(course);
@@ -109,7 +110,9 @@ class CourseProgressE2ETest extends E2ETestBase {
                         jsonPath("$.modules[0].submodules[0].submoduleId").value(submodule.getId().toString()),
                         jsonPath("$.modules[0].submodules[0].done").value(1),
                         jsonPath("$.modules[0].submodules[0].total").value(2),
-                        jsonPath("$.modules[0].submodules[0].codelabs[?(@.codelabId == '%s')].status", done.getId()).value("DONE"),
-                        jsonPath("$.modules[0].submodules[0].codelabs[?(@.codelabId == '%s')].status", notStarted.getId()).value("NOT_STARTED"));
+                        jsonPath("$.modules[0].submodules[0].codelabs[0].codelabId").value(done.getId().toString()),
+                        jsonPath("$.modules[0].submodules[0].codelabs[0].status").value("DONE"),
+                        jsonPath("$.modules[0].submodules[0].codelabs[1].codelabId").value(notStarted.getId().toString()),
+                        jsonPath("$.modules[0].submodules[0].codelabs[1].status").value("NOT_STARTED"));
     }
 }
