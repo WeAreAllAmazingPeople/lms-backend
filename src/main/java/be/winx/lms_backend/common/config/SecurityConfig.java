@@ -76,6 +76,7 @@ public class SecurityConfig {
     }
 
     /**
+     * @param allowedOrigins    browser origins of the frontend, such as the GitHub Pages origin in PROD.
      * @param mcpAllowedOrigins browser origins that may call the MCP endpoint, such as MCP Inspector
      *                          ({@code http://localhost:6274}) during development. Empty by default:
      *                          AI hosts call the endpoint server-side and need no CORS.
