@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * AI-1d: the happy path for the course content tools. A coach links a module to a course, reads the course's
- * modules, submodules and codelabs, and unlinks the module again, all through POST /mcp.
+ * modules and submodules (as lists and one by one) and codelabs, and unlinks the module again, all through POST /mcp.
  */
 class CourseContentMcpE2ETest extends E2ETestBase {
 
@@ -72,8 +72,9 @@ class CourseContentMcpE2ETest extends E2ETestBase {
                         status().isOk(),
                         jsonPath("$.result.tools[*].name").value(hasItems(
                                 "list_courses", "get_course", "create_course", "rename_course",
-                                "list_course_modules", "link_module_to_course", "unlink_module_from_course",
-                                "list_course_submodules", "list_course_codelabs")),
+                                "list_course_modules", "get_course_module", "link_module_to_course",
+                                "unlink_module_from_course", "list_course_submodules", "get_course_submodule",
+                                "list_course_codelabs")),
                         jsonPath("$.result.tools[?(@.name == 'unlink_module_from_course')].annotations.destructiveHint")
                                 .value(true));
 
@@ -89,6 +90,18 @@ class CourseContentMcpE2ETest extends E2ETestBase {
 
         callTool(token, "list_course_submodules", """
                 {"courseId": "%s", "moduleId": "%s"}""".formatted(course.getId(), module.getId()))
+                .andExpectAll(
+                        jsonPath("$.result.isError").value(false),
+                        jsonPath("$.result.content[0].text").value(containsString("Streams")));
+
+        callTool(token, "get_course_module", """
+                {"courseId": "%s", "moduleId": "%s"}""".formatted(course.getId(), module.getId()))
+                .andExpectAll(
+                        jsonPath("$.result.isError").value(false),
+                        jsonPath("$.result.content[0].text").value(containsString("Java Basics")));
+
+        callTool(token, "get_course_submodule", """
+                {"courseId": "%s", "submoduleId": "%s"}""".formatted(course.getId(), submodule.getId()))
                 .andExpectAll(
                         jsonPath("$.result.isError").value(false),
                         jsonPath("$.result.content[0].text").value(containsString("Streams")));

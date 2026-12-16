@@ -49,6 +49,23 @@ public class CourseModuleTools {
                 .toList();
     }
 
+    @McpTool(name = "get_course_module",
+            title = "Get a module of a course",
+            description = "Get one module of a course by its id. Coaches see the modules of every course, students "
+                    + "only those of the courses of their classes. A module that is not part of the course is not "
+                    + "found. Returns the module's id and name.",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public ModuleDto getCourseModule(
+            @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
+            UUID courseId,
+            @McpToolParam(description = "The id (UUID) of the module, as returned by list_course_modules.",
+                    required = true)
+            UUID moduleId) {
+        log.info("MCP get_course_module called for courseId={} and moduleId={}", courseId, moduleId);
+        return moduleMapper.toDto(moduleService.getModuleForCourse(courseId, moduleId));
+    }
+
     @McpTool(name = "link_module_to_course",
             description = "Add an existing module to a course, as its last module. Only coaches may do this. "
                     + "Linking a module that is already part of the course changes nothing. Returns nothing. "

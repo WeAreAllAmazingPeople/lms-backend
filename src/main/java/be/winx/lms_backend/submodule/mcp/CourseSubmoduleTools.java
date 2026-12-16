@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * MCP tool for the submodules of a course: the AI-assistant counterpart of {@code CourseSubmoduleController}.
+ * MCP tools for the submodules of a course: the AI-assistant counterpart of {@code CourseSubmoduleController}.
  * Thin, with no role check: {@link SubmoduleService} decides who may see the course.
  */
 @Component
@@ -51,5 +51,22 @@ public class CourseSubmoduleTools {
                 ? submoduleService.getSubmodulesForCourse(courseId)
                 : submoduleService.getSubmodulesForCourseModule(courseId, moduleId);
         return submoduleMapper.toDto(submodules);
+    }
+
+    @McpTool(name = "get_course_submodule",
+            title = "Get a submodule of a course",
+            description = "Get one submodule of a course by its id. Coaches see every course, students only the "
+                    + "courses of their classes. A submodule that is not part of any module of the course is not "
+                    + "found. Returns the submodule's id and name.",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public SubmoduleDto getCourseSubmodule(
+            @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
+            UUID courseId,
+            @McpToolParam(description = "The id (UUID) of the submodule, as returned by list_course_submodules.",
+                    required = true)
+            UUID submoduleId) {
+        log.info("MCP get_course_submodule called for courseId={} and submoduleId={}", courseId, submoduleId);
+        return submoduleMapper.toDto(submoduleService.getSubmoduleForCourse(courseId, submoduleId));
     }
 }

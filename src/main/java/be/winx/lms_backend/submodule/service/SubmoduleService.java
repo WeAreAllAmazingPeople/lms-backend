@@ -13,6 +13,7 @@ import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.repository.ModuleSubmoduleRepository;
 import be.winx.lms_backend.submodule.repository.SubmoduleRepository;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +52,7 @@ public class SubmoduleService {
 
     @Transactional
     @CoachOnly
-    public Submodule createSubmodule(@NotBlank String name, @Nullable UUID moduleId) {
+    public Submodule createSubmodule(@NotBlank @Size(max = 255) String name, @Nullable UUID moduleId) {
         log.info("createSubmodule called for moduleId {}", moduleId);
 
         Submodule created = submoduleRepository.save(new Submodule(name));
