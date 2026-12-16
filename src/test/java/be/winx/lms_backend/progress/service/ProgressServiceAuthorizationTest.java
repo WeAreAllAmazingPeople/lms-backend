@@ -51,7 +51,7 @@ class ProgressServiceAuthorizationTest {
     @Test
     @WithMockUser(roles = "COACH")
     void updateStatus_asCoach_isDenied() {
-        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
+        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
@@ -60,7 +60,7 @@ class ProgressServiceAuthorizationTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void updateStatus_asAdmin_isDenied() {
-        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
+        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
@@ -69,7 +69,7 @@ class ProgressServiceAuthorizationTest {
     @Test
     @WithMockUser(roles = {"COACH", "STUDENT"})
     void updateStatus_asCoachWithStudentRole_isDenied() {
-        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
+        assertThatThrownBy(() -> progressService.updateStatus(UUID.randomUUID(), UUID.randomUUID(), ProgressStatus.DONE))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
@@ -78,7 +78,7 @@ class ProgressServiceAuthorizationTest {
     @Test
     @WithMockUser(roles = "COACH")
     void getMyCourseProgress_asCoach_isDenied() {
-        assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID(), UUID.randomUUID()))
+        assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID()))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
@@ -87,7 +87,7 @@ class ProgressServiceAuthorizationTest {
     @Test
     @WithMockUser(roles = {"COACH", "STUDENT"})
     void getMyCourseProgress_asCoachWithStudentRole_isDenied() {
-        assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID(), UUID.randomUUID()))
+        assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID()))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);

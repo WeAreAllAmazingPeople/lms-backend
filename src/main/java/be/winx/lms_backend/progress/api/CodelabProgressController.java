@@ -6,8 +6,6 @@ import be.winx.lms_backend.progress.service.ProgressService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,12 +33,10 @@ public class CodelabProgressController {
     }
 
     @PutMapping
-    public CodelabProgressDto updateStatus(@AuthenticationPrincipal Jwt jwt,
-                                           @PathVariable UUID courseId,
+    public CodelabProgressDto updateStatus(@PathVariable UUID courseId,
                                            @PathVariable UUID codelabId,
                                            @RequestBody @Valid UpdateProgressRequest request) {
-        log.info("PUT /api/courses/{}/codelabs/{}/progress called by keycloakId={}", courseId, codelabId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return progressMapper.toDto(progressService.updateStatus(userKeycloakId, courseId, codelabId, request.status()));
+        log.info("PUT /api/courses/{}/codelabs/{}/progress called", courseId, codelabId);
+        return progressMapper.toDto(progressService.updateStatus(courseId, codelabId, request.status()));
     }
 }
