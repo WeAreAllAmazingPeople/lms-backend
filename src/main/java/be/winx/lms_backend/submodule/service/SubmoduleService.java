@@ -76,6 +76,19 @@ public class SubmoduleService {
         return submoduleRepository.findAllByModuleIdOrderByPosition(moduleId);
     }
 
+    /**
+     * The submodules of one module of a course, in the order of that module. A module that is not
+     * part of this course is reported as not found, so a student cannot read other courses.
+     */
+    public List<Submodule> getSubmodulesForCourseModule(UUID userKeycloakId, UUID courseId, UUID moduleId) {
+        log.info("getSubmodulesForCourseModule called for keycloakId={}, courseId={} and moduleId={}",
+                userKeycloakId, courseId, moduleId);
+
+        moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId);
+
+        return submoduleRepository.findAllByModuleIdOrderByPosition(moduleId);
+    }
+
     public List<Submodule> getSubmodulesForCourse(UUID userKeycloakId, UUID courseId) {
         log.info("getSubmodulesForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
 

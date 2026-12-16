@@ -94,6 +94,20 @@ class SubmoduleServiceTest {
     }
 
     @Test
+    void getSubmodulesForCourseModule_whenModuleIsNotInCourse_throwsNotFoundException() {
+        UUID userKeycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID moduleId = UUID.randomUUID();
+        when(moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId))
+                .thenThrow(NotFoundException.moduleNotFound(moduleId));
+
+        assertThatThrownBy(() -> submoduleService.getSubmodulesForCourseModule(userKeycloakId, courseId, moduleId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(submoduleRepository);
+    }
+
+    @Test
     void getSubmodulesForCourse_whenCourseDoesNotExist_throwsNotFoundException() {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));

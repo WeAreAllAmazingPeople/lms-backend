@@ -3,6 +3,7 @@ package be.winx.lms_backend.class_group.service;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
+import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
@@ -30,13 +31,20 @@ public class ClassGroupService {
     private final EnrollmentRepository enrollmentRepository;
     private final UserService userService;
     private final CourseService courseService;
+    /**
+     * The repository and not {@code CodelabService}: that service needs {@code EnrollmentService},
+     * which needs this service, so injecting it here would be a circular dependency.
+     */
+    private final CodelabRepository codelabRepository;
 
     public ClassGroupService(ClassGroupRepository classGroupRepository, EnrollmentRepository enrollmentRepository,
-                             UserService userService, CourseService courseService) {
+                             UserService userService, CourseService courseService,
+                             CodelabRepository codelabRepository) {
         this.classGroupRepository = classGroupRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.userService = userService;
         this.courseService = courseService;
+        this.codelabRepository = codelabRepository;
     }
 
     @Transactional
@@ -53,11 +61,33 @@ public class ClassGroupService {
             throw new ConflictException("A class-group with name " + createClassGroupRequest.name() + " already exists.");
         }
 
-        ClassGroup createdClassGroup = classGroupRepository.save(new ClassGroup(createClassGroupRequest.name(), coach));
+        ClassGroup classGroup = new ClassGroup(createClassGroupRequest.name(), coach);
+        if (createClassGroupRequest.courseId() != null) {
+            classGroup.linkCourse(courseService.getCourse(createClassGroupRequest.courseId()));
+        }
+        ClassGroup createdClassGroup = classGroupRepository.save(classGroup);
+
 
         log.info("New class group {} created", createdClassGroup.getId());
 
         return createdClassGroup;
+    }
+
+    // @Transactional here, not readonly, and Hibernate will save automatically
+    @Transactional
+    public void linkCourse(UUID userKeycloakId, UUID classGroupId, UUID courseId) {
+        log.info("linkCourse called for keycloakId={}, classGroupId={} and courseId={}", userKeycloakId, classGroupId, courseId);
+
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+        ClassGroup classGroup = getClassGroupById(classGroupId);
+
+        if (!classGroup.hasCoach(user)) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not a coach of classGroup with id=" + classGroupId + ".");
+        }
+
+        classGroup.linkCourse(courseService.getCourse(courseId));
+
+        log.info("Course {} linked to class group {}", courseId, classGroupId);
     }
 
     public ClassGroup getClassGroupById(UUID classGroupId) {
@@ -119,5 +149,19 @@ public class ClassGroupService {
             case ADMIN -> throw new ForbiddenException("User with keycloakId=" + userKeycloakId
                     + " is not allowed to view the classes of course with id=" + courseId + ".");
         };
+    }
+
+    /**
+     * The classes that follow a codelab, sorted by name: every class whose course contains it.
+     * Lets a coach who opens a codelab outside a course pick the class whose discussion they
+     * want to see (CDD-2). Coaches only: the controller checks the role.
+     */
+    public List<ClassGroup> getClassGroupsForCodelab(UUID codelabId) {
+        log.info("getClassGroupsForCodelab called for codelabId={}", codelabId);
+
+        if (!codelabRepository.existsById(codelabId)) {
+            throw NotFoundException.codelabNotFound(codelabId);
+        }
+        return classGroupRepository.findAllFollowingCodelabOrderByName(codelabId);
     }
 }
