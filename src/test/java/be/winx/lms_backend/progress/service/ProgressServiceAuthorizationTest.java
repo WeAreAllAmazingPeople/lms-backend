@@ -1,5 +1,6 @@
 package be.winx.lms_backend.progress.service;
 
+import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.codelab.service.CodelabService;
 import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.ProgressStatus;
@@ -47,6 +48,18 @@ class ProgressServiceAuthorizationTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private ClassGroupService classGroupService;
+
+    @Test
+    @WithMockUser(roles = "STUDENT")
+    void getClassProgress_asStudent_isDenied() {
+        assertThatThrownBy(() -> progressService.getClassProgress(UUID.randomUUID()))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(codelabProgressRepository, classGroupService, userService);
+    }
 
     @Test
     @WithMockUser(roles = "COACH")

@@ -70,6 +70,15 @@ class SubmoduleServiceTest {
     }
 
     @Test
+    void renameSubmodule_whenSubmoduleDoesNotExist_throwsNotFoundException() {
+        UUID submoduleId = UUID.randomUUID();
+        when(submoduleRepository.findById(submoduleId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> submoduleService.renameSubmodule(submoduleId, "Generics"))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
     void linkSubmoduleToModule_whenSubmoduleDoesNotExist_throwsNotFoundException() {
         UUID moduleId = UUID.randomUUID();
         UUID submoduleId = UUID.randomUUID();
