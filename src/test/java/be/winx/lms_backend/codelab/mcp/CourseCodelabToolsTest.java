@@ -5,7 +5,6 @@ import be.winx.lms_backend.codelab.api.dto.CodelabDto;
 import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.service.CodelabService;
 import be.winx.lms_backend.common.exception.NotFoundException;
-import be.winx.lms_backend.common.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,27 +21,22 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CourseCodelabToolsTest {
 
-    private static final UUID KEYCLOAK_ID = UUID.randomUUID();
     private static final UUID COURSE_ID = UUID.randomUUID();
     private static final UUID SUBMODULE_ID = UUID.randomUUID();
 
     @Mock
     private CodelabService codelabService;
 
-    @Mock
-    private CurrentUser currentUser;
-
     private CourseCodelabTools courseCodelabTools;
 
     @BeforeEach
     void setUp() {
-        courseCodelabTools = new CourseCodelabTools(codelabService, new CodelabMapper(), currentUser);
-        when(currentUser.keycloakId()).thenReturn(KEYCLOAK_ID);
+        courseCodelabTools = new CourseCodelabTools(codelabService, new CodelabMapper());
     }
 
     @Test
     void listCourseCodelabs_withoutSubmodule_returnsAllCodelabsOfTheCourse() {
-        when(codelabService.getCodelabsForCourse(KEYCLOAK_ID, COURSE_ID))
+        when(codelabService.getCodelabsForCourse(COURSE_ID))
                 .thenReturn(List.of(new Codelab("FizzBuzz", "Print FizzBuzz", "https://example.com/fizzbuzz")));
 
         List<CodelabDto> codelabs = courseCodelabTools.listCourseCodelabs(COURSE_ID, null);
@@ -56,7 +50,7 @@ class CourseCodelabToolsTest {
 
     @Test
     void listCourseCodelabs_withSubmodule_returnsOnlyThatSubmodulesCodelabs() {
-        when(codelabService.getCodelabsForCourseSubmodule(KEYCLOAK_ID, COURSE_ID, SUBMODULE_ID))
+        when(codelabService.getCodelabsForCourseSubmodule(COURSE_ID, SUBMODULE_ID))
                 .thenReturn(List.of(new Codelab("Streams kata", "Filter and map", null)));
 
         List<CodelabDto> codelabs = courseCodelabTools.listCourseCodelabs(COURSE_ID, SUBMODULE_ID);
@@ -67,7 +61,7 @@ class CourseCodelabToolsTest {
     @Test
     void listCourseCodelabs_whenTheServiceRefuses_passesTheExceptionOn() {
         NotFoundException notFound = NotFoundException.submoduleNotFound(SUBMODULE_ID);
-        when(codelabService.getCodelabsForCourseSubmodule(KEYCLOAK_ID, COURSE_ID, SUBMODULE_ID)).thenThrow(notFound);
+        when(codelabService.getCodelabsForCourseSubmodule(COURSE_ID, SUBMODULE_ID)).thenThrow(notFound);
 
         assertThatThrownBy(() -> courseCodelabTools.listCourseCodelabs(COURSE_ID, SUBMODULE_ID)).isSameAs(notFound);
     }

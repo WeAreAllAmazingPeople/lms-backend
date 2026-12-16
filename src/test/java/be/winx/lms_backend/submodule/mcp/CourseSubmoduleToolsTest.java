@@ -1,7 +1,6 @@
 package be.winx.lms_backend.submodule.mcp;
 
 import be.winx.lms_backend.common.exception.ForbiddenException;
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.submodule.api.SubmoduleMapper;
 import be.winx.lms_backend.submodule.api.dto.SubmoduleDto;
 import be.winx.lms_backend.submodule.domain.Submodule;
@@ -22,27 +21,22 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CourseSubmoduleToolsTest {
 
-    private static final UUID KEYCLOAK_ID = UUID.randomUUID();
     private static final UUID COURSE_ID = UUID.randomUUID();
     private static final UUID MODULE_ID = UUID.randomUUID();
 
     @Mock
     private SubmoduleService submoduleService;
 
-    @Mock
-    private CurrentUser currentUser;
-
     private CourseSubmoduleTools courseSubmoduleTools;
 
     @BeforeEach
     void setUp() {
-        courseSubmoduleTools = new CourseSubmoduleTools(submoduleService, new SubmoduleMapper(), currentUser);
-        when(currentUser.keycloakId()).thenReturn(KEYCLOAK_ID);
+        courseSubmoduleTools = new CourseSubmoduleTools(submoduleService, new SubmoduleMapper());
     }
 
     @Test
     void listCourseSubmodules_withoutModule_returnsAllSubmodulesOfTheCourse() {
-        when(submoduleService.getSubmodulesForCourse(KEYCLOAK_ID, COURSE_ID))
+        when(submoduleService.getSubmodulesForCourse(COURSE_ID))
                 .thenReturn(List.of(new Submodule("Generics"), new Submodule("Streams")));
 
         List<SubmoduleDto> submodules = courseSubmoduleTools.listCourseSubmodules(COURSE_ID, null);
@@ -52,7 +46,7 @@ class CourseSubmoduleToolsTest {
 
     @Test
     void listCourseSubmodules_withModule_returnsOnlyThatModulesSubmodules() {
-        when(submoduleService.getSubmodulesForCourseModule(KEYCLOAK_ID, COURSE_ID, MODULE_ID))
+        when(submoduleService.getSubmodulesForCourseModule(COURSE_ID, MODULE_ID))
                 .thenReturn(List.of(new Submodule("Streams")));
 
         List<SubmoduleDto> submodules = courseSubmoduleTools.listCourseSubmodules(COURSE_ID, MODULE_ID);
@@ -63,7 +57,7 @@ class CourseSubmoduleToolsTest {
     @Test
     void listCourseSubmodules_whenTheServiceRefuses_passesTheExceptionOn() {
         ForbiddenException forbidden = new ForbiddenException("You are not enrolled in this course");
-        when(submoduleService.getSubmodulesForCourse(KEYCLOAK_ID, COURSE_ID)).thenThrow(forbidden);
+        when(submoduleService.getSubmodulesForCourse(COURSE_ID)).thenThrow(forbidden);
 
         assertThatThrownBy(() -> courseSubmoduleTools.listCourseSubmodules(COURSE_ID, null)).isSameAs(forbidden);
     }

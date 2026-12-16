@@ -1,7 +1,6 @@
 package be.winx.lms_backend.module.mcp;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.module.api.ModuleMapper;
 import be.winx.lms_backend.module.api.dto.ModuleDto;
 import be.winx.lms_backend.module.domain.LearningModule;
@@ -17,9 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * The module tools only pass the caller's Keycloak id and the arguments on to {@link ModuleService} and map
@@ -28,28 +25,23 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CourseModuleToolsTest {
 
-    private static final UUID KEYCLOAK_ID = UUID.randomUUID();
     private static final UUID COURSE_ID = UUID.randomUUID();
     private static final UUID MODULE_ID = UUID.randomUUID();
 
     @Mock
     private ModuleService moduleService;
 
-    @Mock
-    private CurrentUser currentUser;
-
     private CourseModuleTools courseModuleTools;
 
     @BeforeEach
     void setUp() {
         // The real mapper: it has no dependencies, and the test then also checks what the AI assistant gets back.
-        courseModuleTools = new CourseModuleTools(moduleService, new ModuleMapper(), currentUser);
-        when(currentUser.keycloakId()).thenReturn(KEYCLOAK_ID);
+        courseModuleTools = new CourseModuleTools(moduleService, new ModuleMapper());
     }
 
     @Test
     void listCourseModules_returnsTheModulesOfTheCourseForTheCaller() {
-        when(moduleService.getModulesForCourse(KEYCLOAK_ID, COURSE_ID))
+        when(moduleService.getModulesForCourse(COURSE_ID))
                 .thenReturn(List.of(new LearningModule("Java Basics"), new LearningModule("Spring Boot")));
 
         List<ModuleDto> modules = courseModuleTools.listCourseModules(COURSE_ID);
@@ -60,7 +52,7 @@ class CourseModuleToolsTest {
     @Test
     void listCourseModules_whenTheServiceRefuses_passesTheExceptionOn() {
         NotFoundException notFound = NotFoundException.courseNotFound(COURSE_ID);
-        when(moduleService.getModulesForCourse(KEYCLOAK_ID, COURSE_ID)).thenThrow(notFound);
+        when(moduleService.getModulesForCourse(COURSE_ID)).thenThrow(notFound);
 
         assertThatThrownBy(() -> courseModuleTools.listCourseModules(COURSE_ID)).isSameAs(notFound);
     }
