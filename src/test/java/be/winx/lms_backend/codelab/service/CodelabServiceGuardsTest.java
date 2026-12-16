@@ -81,6 +81,9 @@ class CodelabServiceGuardsTest {
         return Stream.of(
                 invalid("createCodelab", "name", s -> s.createCodelab(" ", "Learn streams.", null, null)),
                 invalid("createCodelab", "description", s -> s.createCodelab("Streams", "", null, null)),
+                invalid("createCodelab", "name", s -> s.createCodelab("a".repeat(256), "Learn streams.", null, null)),
+                invalid("createCodelab", "description", s -> s.createCodelab("Streams", "a".repeat(1001), null, null)),
+                invalid("createCodelab", "url", s -> s.createCodelab("Streams", "Learn streams.", "a".repeat(256), null)),
                 invalid("updateCodelab", "name", s -> s.updateCodelab(ID, "a".repeat(256), "Learn streams.", null)),
                 invalid("updateCodelab", "description", s -> s.updateCodelab(ID, "Streams", "a".repeat(1001), null)),
                 invalid("updateCodelab", "url", s -> s.updateCodelab(ID, "Streams", "Learn streams.", "a".repeat(256)))

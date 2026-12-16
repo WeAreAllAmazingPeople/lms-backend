@@ -52,7 +52,7 @@ public class SubmoduleService {
 
     @Transactional
     @CoachOnly
-    public Submodule createSubmodule(@NotBlank String name, @Nullable UUID moduleId) {
+    public Submodule createSubmodule(@NotBlank @Size(max = 255) String name, @Nullable UUID moduleId) {
         log.info("createSubmodule called for moduleId {}", moduleId);
 
         Submodule created = submoduleRepository.save(new Submodule(name));

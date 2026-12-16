@@ -58,6 +58,15 @@ class CourseModuleToolsTest {
     }
 
     @Test
+    void getCourseModule_returnsTheModuleOfTheCourse() {
+        when(moduleService.getModuleForCourse(COURSE_ID, MODULE_ID)).thenReturn(new LearningModule("Java Basics"));
+
+        ModuleDto module = courseModuleTools.getCourseModule(COURSE_ID, MODULE_ID);
+
+        assertThat(module.name()).isEqualTo("Java Basics");
+    }
+
+    @Test
     void linkModuleToCourse_linksTheModule() {
         courseModuleTools.linkModuleToCourse(COURSE_ID, MODULE_ID);
 

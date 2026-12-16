@@ -65,4 +65,15 @@ class CourseCodelabToolsTest {
 
         assertThatThrownBy(() -> courseCodelabTools.listCourseCodelabs(COURSE_ID, SUBMODULE_ID)).isSameAs(notFound);
     }
+
+    @Test
+    void getCourseCodelab_returnsTheCodelabOfTheCourse() {
+        UUID codelabId = UUID.randomUUID();
+        when(codelabService.getCodelabByIdForCourse(COURSE_ID, codelabId))
+                .thenReturn(new Codelab("Streams kata", "Filter and map", null));
+
+        CodelabDto codelab = courseCodelabTools.getCourseCodelab(COURSE_ID, codelabId);
+
+        assertThat(codelab.name()).isEqualTo("Streams kata");
+    }
 }

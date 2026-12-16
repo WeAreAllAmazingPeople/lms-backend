@@ -73,6 +73,7 @@ class ModuleServiceGuardsTest {
     static Stream<Arguments> invalidCalls() {
         return Stream.of(
                 invalid("createModule", "name", s -> s.createModule(" ", null)),
+                invalid("createModule", "name", s -> s.createModule("a".repeat(256), null)),
                 invalid("renameModule", "name", s -> s.renameModule(ID, "a".repeat(256)))
         );
     }

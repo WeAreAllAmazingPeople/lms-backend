@@ -23,6 +23,7 @@ class CourseSubmoduleToolsTest {
 
     private static final UUID COURSE_ID = UUID.randomUUID();
     private static final UUID MODULE_ID = UUID.randomUUID();
+    private static final UUID SUBMODULE_ID = UUID.randomUUID();
 
     @Mock
     private SubmoduleService submoduleService;
@@ -52,6 +53,15 @@ class CourseSubmoduleToolsTest {
         List<SubmoduleDto> submodules = courseSubmoduleTools.listCourseSubmodules(COURSE_ID, MODULE_ID);
 
         assertThat(submodules).extracting(SubmoduleDto::name).containsExactly("Streams");
+    }
+
+    @Test
+    void getCourseSubmodule_returnsTheSubmoduleOfTheCourse() {
+        when(submoduleService.getSubmoduleForCourse(COURSE_ID, SUBMODULE_ID)).thenReturn(new Submodule("Streams"));
+
+        SubmoduleDto submodule = courseSubmoduleTools.getCourseSubmodule(COURSE_ID, SUBMODULE_ID);
+
+        assertThat(submodule.name()).isEqualTo("Streams");
     }
 
     @Test

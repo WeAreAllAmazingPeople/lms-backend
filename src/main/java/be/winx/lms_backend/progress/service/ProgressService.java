@@ -13,11 +13,13 @@ import be.winx.lms_backend.progress.domain.ProgressStatus;
 import be.winx.lms_backend.progress.repository.CodelabProgressRepository;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
+import jakarta.validation.constraints.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +31,7 @@ import java.util.UUID;
  * is a coach (see TokenClaims.role), so the role checks exclude coaches explicitly.
  */
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class ProgressService {
 
@@ -59,7 +62,7 @@ public class ProgressService {
      */
     @Transactional
     @PreAuthorize("hasRole('STUDENT') and !hasRole('COACH')")
-    public CodelabProgress updateStatus(UUID courseId, UUID codelabId, ProgressStatus status) {
+    public CodelabProgress updateStatus(UUID courseId, UUID codelabId, @NotNull ProgressStatus status) {
         log.info("updateStatus called for courseId={} and codelabId={}", courseId, codelabId);
 
         User student = userService.getCurrentUser();

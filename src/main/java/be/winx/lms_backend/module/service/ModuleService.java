@@ -51,7 +51,7 @@ public class ModuleService {
      */
     @Transactional
     @CoachOnly
-    public LearningModule createModule(@NotBlank String name, @Nullable UUID courseId) {
+    public LearningModule createModule(@NotBlank @Size(max = 255) String name, @Nullable UUID courseId) {
         log.info("createModule called for courseId {}", courseId);
 
         LearningModule created = moduleRepository.save(new LearningModule(name));
