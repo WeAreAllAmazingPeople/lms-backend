@@ -59,6 +59,7 @@ class SubmoduleServiceGuardsTest {
         return Stream.of(
                 denied("createSubmodule", "STUDENT", s -> s.createSubmodule("Lambdas", null)),
                 denied("getSubmodule", "STUDENT", s -> s.getSubmodule(ID)),
+                denied("renameSubmodule", "STUDENT", s -> s.renameSubmodule(ID, "Lambdas")),
                 denied("getAllSubmodules", "STUDENT", s -> s.getAllSubmodules()),
                 denied("getSubmodulesForModule", "STUDENT", s -> s.getSubmodulesForModule(ID)),
                 denied("getSubmodulesForCourseModule", "ADMIN", s -> s.getSubmodulesForCourseModule(ID, ID)),
@@ -79,6 +80,8 @@ class SubmoduleServiceGuardsTest {
         return Stream.of(
                 invalid("createSubmodule", "name", s -> s.createSubmodule("", null)),
                 invalid("createSubmodule", "name", s -> s.createSubmodule("a".repeat(256), null))
+                invalid("createSubmodule", "name", s -> s.createSubmodule("", null)),
+                invalid("renameSubmodule", "name", s -> s.renameSubmodule(ID, "a".repeat(256)))
         );
     }
 

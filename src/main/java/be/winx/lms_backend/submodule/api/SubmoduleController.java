@@ -2,6 +2,7 @@ package be.winx.lms_backend.submodule.api;
 
 import be.winx.lms_backend.submodule.api.dto.SubmoduleDto;
 import be.winx.lms_backend.submodule.domain.requests.CreateSubmoduleRequest;
+import be.winx.lms_backend.submodule.domain.requests.UpdateSubmoduleRequest;
 import be.winx.lms_backend.submodule.service.SubmoduleService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -45,5 +46,12 @@ public class SubmoduleController {
     public SubmoduleDto getSubmodule(@PathVariable UUID id) {
         log.info("GET /api/submodules/{} called", id);
         return submoduleMapper.toDto(submoduleService.getSubmodule(id));
+    }
+
+    @PutMapping(path = "/{id}")
+    public SubmoduleDto updateSubmodule(@PathVariable UUID id,
+                                        @RequestBody @Valid UpdateSubmoduleRequest request) {
+        log.info("PUT /api/submodules/{} called", id);
+        return submoduleMapper.toDto(submoduleService.renameSubmodule(id, request.name()));
     }
 }

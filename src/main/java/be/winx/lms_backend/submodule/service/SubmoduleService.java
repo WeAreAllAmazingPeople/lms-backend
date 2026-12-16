@@ -64,6 +64,19 @@ public class SubmoduleService {
         return created;
     }
 
+    /** Renames a submodule; the new name shows in every module it is linked to. */
+    @Transactional
+    @CoachOnly
+    public Submodule renameSubmodule(UUID submoduleId, @NotBlank @Size(max = 255) String name) {
+        log.info("renameSubmodule called for submoduleId {}", submoduleId);
+
+        Submodule submodule = getSubmodule(submoduleId);
+        submodule.rename(name);
+
+        log.info("Submodule {} renamed", submoduleId);
+        return submodule;
+    }
+
     @CoachOnly
     public Submodule getSubmodule(UUID submoduleId) {
         log.info("getSubmodule called for submoduleId {}", submoduleId);
