@@ -53,8 +53,8 @@ public class ProgressService {
     public CodelabProgress updateStatus(UUID userKeycloakId, UUID courseId, UUID codelabId, ProgressStatus status) {
         log.info("updateStatus called by keycloakId={} for courseId={} and codelabId={}", userKeycloakId, courseId, codelabId);
 
-        User student = userService.getUserByKeycloakId(userKeycloakId);
-        Codelab codelab = codelabService.getCodelabByIdForCourse(userKeycloakId, courseId, codelabId);
+        User student = userService.getCurrentUser();
+        Codelab codelab = codelabService.getCodelabByIdForCourse(courseId, codelabId);
 
         Optional<CodelabProgress> existing = codelabProgressRepository.findByStudentIdAndCodelabId(student.getId(), codelabId);
         CodelabProgress progress;
@@ -76,8 +76,8 @@ public class ProgressService {
     public CourseProgress getMyCourseProgress(UUID userKeycloakId, UUID courseId) {
         log.info("getMyCourseProgress called by keycloakId={} for courseId={}", userKeycloakId, courseId);
 
-        courseAccessService.getVisibleCourse(userKeycloakId, courseId);
-        User student = userService.getUserByKeycloakId(userKeycloakId);
+        courseAccessService.getVisibleCourse(courseId);
+        User student = userService.getCurrentUser();
 
         return CourseProgress.from(codelabProgressRepository.findCourseProgressRows(courseId, student.getId()));
     }
