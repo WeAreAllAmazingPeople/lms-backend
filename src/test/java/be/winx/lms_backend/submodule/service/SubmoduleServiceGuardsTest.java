@@ -79,7 +79,7 @@ class SubmoduleServiceGuardsTest {
     static Stream<Arguments> invalidCalls() {
         return Stream.of(
                 invalid("createSubmodule", "name", s -> s.createSubmodule("", null)),
-                invalid("createSubmodule", "name", s -> s.createSubmodule("a".repeat(256), null))
+                invalid("createSubmodule", "name", s -> s.createSubmodule("a".repeat(256), null)),
                 invalid("createSubmodule", "name", s -> s.createSubmodule("", null)),
                 invalid("renameSubmodule", "name", s -> s.renameSubmodule(ID, "a".repeat(256)))
         );
