@@ -5,9 +5,6 @@ import be.winx.lms_backend.module.service.ModuleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,38 +28,31 @@ public class CourseModuleController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
-    public List<ModuleDto> getModulesForCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId) {
-        log.info("GET /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return moduleService.getModulesForCourse(userKeycloakId, courseId).stream()
+    public List<ModuleDto> getModulesForCourse(@PathVariable UUID courseId) {
+        log.info("GET /api/courses/{}/modules called", courseId);
+        return moduleService.getModulesForCourse(courseId).stream()
                 .map(moduleMapper::toDto)
                 .toList();
     }
 
     @GetMapping("/{moduleId}")
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
-    public ModuleDto getModuleForCourse(@AuthenticationPrincipal Jwt jwt,
-                                        @PathVariable UUID courseId,
+    public ModuleDto getModuleForCourse(@PathVariable UUID courseId,
                                         @PathVariable UUID moduleId) {
-        log.info("GET /api/courses/{}/modules/{} called by keycloakId={}", courseId, moduleId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return moduleMapper.toDto(moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId));
+        log.info("GET /api/courses/{}/modules/{} called", courseId, moduleId);
+        return moduleMapper.toDto(moduleService.getModuleForCourse(courseId, moduleId));
     }
 
     @PutMapping("/{moduleId}")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void linkModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId, @PathVariable UUID moduleId) {
-        log.info("PUT /api/courses/{}/modules/{} called by keycloakId={}", courseId, moduleId, jwt.getSubject());
+    public void linkModule(@PathVariable UUID courseId, @PathVariable UUID moduleId) {
+        log.info("PUT /api/courses/{}/modules/{} called", courseId, moduleId);
         moduleService.linkModuleToCourse(courseId, moduleId);
     }
 
     @DeleteMapping("/{moduleId}")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unlinkModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId, @PathVariable UUID moduleId) {
-        log.info("DELETE /api/courses/{}/modules/{} called by keycloakId={}", courseId, moduleId, jwt.getSubject());
+    public void unlinkModule(@PathVariable UUID courseId, @PathVariable UUID moduleId) {
+        log.info("DELETE /api/courses/{}/modules/{} called", courseId, moduleId);
         moduleService.unlinkModuleFromCourse(courseId, moduleId);
     }
 }

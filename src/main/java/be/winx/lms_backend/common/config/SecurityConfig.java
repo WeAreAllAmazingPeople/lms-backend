@@ -1,5 +1,6 @@
 package be.winx.lms_backend.common.config;
 
+import be.winx.lms_backend.common.security.CurrentUserMdcFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -22,9 +24,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Who may reach the application at all: every endpoint except the docs and the health check needs a valid
+ * Keycloak access token. <b>What</b> a user may do is decided on the service methods ({@code @PreAuthorize}, see
+ * {@code common.security}), because REST controllers and MCP tools both call the services.
+ */
 @Configuration
-// proxyTargetClass: controllers implement generated API interfaces. A JDK interface proxy would hide
-// @RestController from Spring MVC, so always proxy the class itself.
+// proxyTargetClass: services are plain classes without interfaces, so always proxy the class itself.
 @EnableMethodSecurity(proxyTargetClass = true)
 public class SecurityConfig {
 
@@ -36,6 +42,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterAfter(new CurrentUserMdcFilter(), BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/openapi/**", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/api/health").permitAll()
                         .anyRequest().authenticated())
@@ -75,6 +82,7 @@ public class SecurityConfig {
      */
     @Bean
     CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins}") String[] allowedOrigins,
             @Value("${app.cors.mcp-allowed-origins:}") String[] mcpAllowedOrigins) {
         CorsConfiguration mcp = new CorsConfiguration();
         mcp.setAllowedOrigins(Arrays.stream(mcpAllowedOrigins).filter(origin -> !origin.isBlank()).toList());
@@ -84,7 +92,7 @@ public class SecurityConfig {
         mcp.setExposedHeaders(List.of(HttpHeaders.WWW_AUTHENTICATE));
 
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOrigins(List.of("http://localhost:4200"));
+        cfg.setAllowedOrigins(Arrays.stream(allowedOrigins).filter(origin -> !origin.isBlank()).toList());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
 

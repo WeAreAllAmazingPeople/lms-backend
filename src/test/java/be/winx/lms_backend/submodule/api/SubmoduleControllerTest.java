@@ -38,17 +38,6 @@ class SubmoduleControllerTest {
     private SubmoduleService submoduleService;
 
     @Test
-    void createSubmodule_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/submodules")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(submoduleService);
-    }
-
-    @Test
     void createSubmodule_withBlankName_returns400() throws Exception {
         mockMvc.perform(post("/api/submodules")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
@@ -59,15 +48,6 @@ class SubmoduleControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$[0].field").value("name"));
-
-        verifyNoInteractions(submoduleService);
-    }
-
-    @Test
-    void getAllSubmodules_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/submodules")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
 
         verifyNoInteractions(submoduleService);
     }
@@ -94,12 +74,4 @@ class SubmoduleControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test
-    void getSubmodule_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/submodules/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(submoduleService);
-    }
 }

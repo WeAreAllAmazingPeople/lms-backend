@@ -1,6 +1,5 @@
 package be.winx.lms_backend.user.mcp;
 
-import be.winx.lms_backend.user.api.TokenClaims;
 import be.winx.lms_backend.user.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,7 +16,7 @@ import org.springframework.web.servlet.handler.MappedInterceptor;
 public class McpWebConfig {
 
     @Bean
-    MappedInterceptor mcpUserProvisioningInterceptor(UserService userService, TokenClaims tokenClaims) {
-        return new MappedInterceptor(new String[]{"/mcp"}, new McpUserProvisioningInterceptor(userService, tokenClaims));
+    MappedInterceptor mcpUserProvisioningInterceptor(UserService userService) {
+        return new MappedInterceptor(new String[]{"/mcp"}, new McpUserProvisioningInterceptor(userService));
     }
 }

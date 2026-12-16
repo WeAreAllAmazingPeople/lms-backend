@@ -32,15 +32,6 @@ class CourseSubmoduleControllerTest {
     private SubmoduleService submoduleService;
 
     @Test
-    void getSubmodulesForCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get("/api/courses/{courseId}/submodules", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(submoduleService);
-    }
-
-    @Test
     void getSubmodulesForCourse_withInvalidModuleId_returns400() throws Exception {
         mockMvc.perform(get("/api/courses/{courseId}/submodules", UUID.randomUUID())
                         .param("moduleId", "not-a-uuid")
@@ -64,16 +55,8 @@ class CourseSubmoduleControllerTest {
                                 .authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isOk());
 
-        verify(submoduleService).getSubmodulesForCourseModule(userKeycloakId, courseId, moduleId);
-        verify(submoduleService, never()).getSubmodulesForCourse(any(), any());
+        verify(submoduleService).getSubmodulesForCourseModule(courseId, moduleId);
+        verify(submoduleService, never()).getSubmodulesForCourse(any());
     }
 
-    @Test
-    void getSubmoduleForCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get("/api/courses/{courseId}/submodules/{submoduleId}", UUID.randomUUID(), UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(submoduleService);
-    }
 }

@@ -8,19 +8,42 @@ for edge cases and error handling **in the layer where that logic lives**. Each 
 | Test type | Annotation | Use it for | Example |
 |---|---|---|---|
 | E2E | `extends E2ETestBase` | The happy path through the whole application: HTTP → security → controller → service → database | `CourseCreationE2ETest` |
-| Controller slice | `@WebMvcTest` | Web-layer logic: validation (`@Valid`), status codes, JSON shape | `CourseControllerTest` |
-| Service authorization | `@SpringJUnitConfig` + `@EnableMethodSecurity` + `@WithMockUser` | Role checks (`@PreAuthorize`) on service methods | `CourseServiceAuthorizationTest` |
+| Controller slice | `@WebMvcTest` | Web-layer logic: request validation (`@Valid`), 401 without a token, status codes, JSON shape | `CourseControllerTest` |
+| Service guards | `@SpringJUnitConfig({ServiceGuardsTestConfig.class, XService.class})` | Who may call each service method (`@PreAuthorize`) and which arguments it refuses (`@Validated`) | `ModuleServiceGuardsTest` |
 | Service unit | plain JUnit + Mockito | Business logic in the service (get-or-create, uniqueness checks, ...) | `UserServiceTest` |
 
 ### Why authorization is tested on the service
 
-Role checks (`@PreAuthorize`) live on the **service**, not the controller, because the REST controllers
-and the MCP tools both call the service: a check on the controller would not protect the MCP path.
-A plain Mockito test cannot test them (`@PreAuthorize` only works through the proxy Spring puts around
-the bean), so a service authorization test starts a minimal Spring context with only the service,
-method security and mocked repositories. See `CourseServiceAuthorizationTest`.
+Role checks (`@PreAuthorize`) and parameter validation live on the **service**, not the controller, because
+the REST controllers and the MCP tools both call the service: a check on the controller would not protect the
+MCP path. Controllers therefore have no role tests; a controller slice test only checks that a request without
+a token gets 401.
+
+Both checks only work through the proxy Spring puts around the bean, so a plain Mockito test cannot test them.
+A **guards test** starts a minimal Spring context with only the service, method security, method validation
+(`ServiceGuardsTestConfig`) and `@MockitoBean`s for its dependencies. It is a table of calls:
+
+- `deniedCalls()`: every public method once, called by the closest role that may **not** call it
+  (a student for coach-only methods, an admin for coach-or-student methods, ...).
+- `invalidCalls()`: every parameter constraint once.
+
+`Callers.assertDenied` / `Callers.assertRejected` (in `src/test/.../common/security`) run a call as a user with
+a given role. After each call the test checks that the service touched none of its dependencies.
+
+`ServiceAuthorizationCoverageTest` scans every `@Service` and fails when a public method has no
+`@PreAuthorize`, so a method (and therefore an MCP tool) cannot be left open by accident.
+
 How an MCP tool returns a refused call (a tool result with `isError: true`) is tested once, end to end,
 in `McpEndpointE2ETest`.
+
+### Adding a service method
+
+1. Put one of the `common/security` annotations on it: `@CoachOnly`, `@StudentOnly`, `@CoachOrStudent` or
+   `@AuthenticatedUser`. The coverage test fails without one.
+2. Put the same constraints on its parameters as on the request DTO (`@NotBlank`, `@Size`, ...); the class
+   is `@Validated`.
+3. Need the caller? Call `userService.getCurrentUser()`; never take a `keycloakId` parameter.
+4. Add a row to `deniedCalls()` (and to `invalidCalls()` for each constraint) of the service's guards test.
 
 ## Writing an E2E test
 

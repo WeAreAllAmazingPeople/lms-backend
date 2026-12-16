@@ -29,42 +29,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, ClassGroupMapper.class})
 class ClassGroupControllerTest {
     private static final String CLASS_GROUPS_URI = "/api/class-groups";
-    private static final String VALID_CLASS_GROUP_REQUEST_BODY = """
-            {
-                "name": "JAVAFIN_2026_09"
-            }
-            """;
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private ClassGroupService classGroupService;
-
-    @Test
-    void createClassGroup_withoutToken_returns401() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void createClassGroup_asStudent_returns403() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
 
     @Test
     void createClassGroup_withInvalidName_returns400() throws Exception {
@@ -94,7 +64,7 @@ class ClassGroupControllerTest {
     void createClassGroup_withDuplicateName_returns409() throws Exception {
         String nameDuplicate = "JAVAFIN_2026_09";
 
-        when(classGroupService.createClassGroup(any(), any()))
+        when(classGroupService.createClassGroup(any()))
                 .thenThrow(new ConflictException("A class-group with name " + nameDuplicate + " already exists."));
 
         mockMvc.perform(post(CLASS_GROUPS_URI)
@@ -114,49 +84,13 @@ class ClassGroupControllerTest {
                         jsonPath("$[0].message").value("A class-group with name " + nameDuplicate + " already exists.")
                 );
 
-        verify(classGroupService).createClassGroup(any(), any());
-    }
-
-    @Test
-    void createClassGroup_withoutAuthentication_returns401() throws Exception {
-        mockMvc.perform(post(CLASS_GROUPS_URI)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                    "name": "026_09"
-                                }
-                                """))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupOverview_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupOverview_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
+        verify(classGroupService).createClassGroup(any());
     }
 
     @Test
     void getClassGroupOverview_whenNotAMember_returns403() throws Exception {
         UUID classGroupId = UUID.randomUUID();
-        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+        when(classGroupService.getClassGroupOverview(eq(classGroupId)))
                 .thenThrow(new ForbiddenException("Not a member of this class group."));
 
         mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)
@@ -173,7 +107,7 @@ class ClassGroupControllerTest {
     @Test
     void getClassGroupOverview_whenClassGroupDoesNotExist_returns404() throws Exception {
         UUID classGroupId = UUID.randomUUID();
-        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+        when(classGroupService.getClassGroupOverview(eq(classGroupId)))
                 .thenThrow(NotFoundException.classGroupNotFound(classGroupId));
 
         mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)
@@ -185,15 +119,5 @@ class ClassGroupControllerTest {
                         status().isNotFound(),
                         jsonPath("$[0].message").value("ClassGroup with Id " + classGroupId + " not found.")
                 );
-    }
-
-    @Test
-    void getMyClassGroups_asCoach_returns403() throws Exception {
-        mockMvc.perform(get(CLASS_GROUPS_URI + "/mine")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
     }
 }

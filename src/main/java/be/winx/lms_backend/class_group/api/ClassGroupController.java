@@ -9,9 +9,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,61 +28,46 @@ public class ClassGroupController {
         this.classGroupMapper = classGroupMapper;
     }
 
-    private static UUID keycloakIdOf(Jwt jwt) {
-        return UUID.fromString(jwt.getSubject());
-    }
-
-    @PreAuthorize("hasRole('COACH')")
     @PostMapping(consumes = "application/json", produces = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    public ClassGroupDto createGroupClass(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateClassGroupRequest createClassGroupRequest) {
-        log.info("POST /class-groups called by keycloakId={}", jwt.getSubject());
+    public ClassGroupDto createGroupClass(@Valid @RequestBody CreateClassGroupRequest createClassGroupRequest) {
+        log.info("POST /class-groups called");
 
-        return classGroupMapper.toDto(classGroupService.createClassGroup(keycloakIdOf(jwt), createClassGroupRequest));
+        return classGroupMapper.toDto(classGroupService.createClassGroup(createClassGroupRequest));
     }
 
     @GetMapping(produces = "application/json")
-    @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.OK)
-    public List<ClassGroupDto> getAllClassGroups(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /class-groups called by keycloakId={}", jwt.getSubject());
+    public List<ClassGroupDto> getAllClassGroups() {
+        log.info("GET /class-groups called");
 
-        return classGroupService.getAllClassGroups()
-                .stream()
-                .map(classGroupMapper::toDto)
-                .toList();
+        return classGroupMapper.toDto(classGroupService.getAllClassGroups());
     }
 
     @GetMapping(path = "/mine", produces = "application/json")
-    @PreAuthorize("hasRole('STUDENT')")
     @ResponseStatus(HttpStatus.OK)
-    public List<ClassGroupDto> getMyClassGroups(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /class-groups/mine called by keycloakId={}", jwt.getSubject());
+    public List<ClassGroupDto> getMyClassGroups() {
+        log.info("GET /class-groups/mine called");
 
-        return classGroupService.getMyClassGroups(keycloakIdOf(jwt))
-                .stream()
-                .map(classGroupMapper::toDto)
-                .toList();
+        return classGroupMapper.toDto(classGroupService.getMyClassGroups());
     }
 
     @GetMapping(path = "/{classGroupId}", produces = "application/json")
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.OK)
-    public ClassGroupOverviewDto getClassGroupOverview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId) {
-        log.info("GET /class-groups/{} called by keycloakId={}", classGroupId, jwt.getSubject());
+    public ClassGroupOverviewDto getClassGroupOverview(@PathVariable UUID classGroupId) {
+        log.info("GET /class-groups/{} called", classGroupId);
 
         // service does the "member of this class" check.
-        return classGroupMapper.toOverviewDto(classGroupService.getClassGroupOverview(keycloakIdOf(jwt), classGroupId));
+        return classGroupMapper.toOverviewDto(classGroupService.getClassGroupOverview(classGroupId));
     }
 
     @PutMapping(path = "/{classGroupId}/course", consumes = "application/json")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void linkCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId,
+    public void linkCourse(@PathVariable UUID classGroupId,
                            @Valid @RequestBody LinkCourseRequest linkCourseRequest) {
-        log.info("PUT /class-groups/{}/course called by keycloakId={}", classGroupId, jwt.getSubject());
+        log.info("PUT /class-groups/{}/course called", classGroupId);
 
         // service does the "coach of this class" check.
-        classGroupService.linkCourse(keycloakIdOf(jwt), classGroupId, linkCourseRequest.courseId());
+        classGroupService.linkCourse(classGroupId, linkCourseRequest.courseId());
     }
 }

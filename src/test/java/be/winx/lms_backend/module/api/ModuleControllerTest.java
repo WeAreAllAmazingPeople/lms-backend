@@ -34,17 +34,6 @@ class ModuleControllerTest {
     private ModuleService moduleService;
 
     @Test
-    void createModule_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/modules")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(moduleService);
-    }
-
-    @Test
     void createModule_withBlankName_returns400() throws Exception {
         mockMvc.perform(post("/api/modules")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
@@ -55,35 +44,6 @@ class ModuleControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$[0].field").value("name"));
-
-        verifyNoInteractions(moduleService);
-    }
-
-    @Test
-    void getAllModules_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/modules")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(moduleService);
-    }
-
-    @Test
-    void getModule_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/modules/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(moduleService);
-    }
-
-    @Test
-    void updateModule_asStudent_returns403() throws Exception {
-        mockMvc.perform(put("/api/modules/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
 
         verifyNoInteractions(moduleService);
     }

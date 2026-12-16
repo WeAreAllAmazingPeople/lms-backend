@@ -1,6 +1,8 @@
 package be.winx.lms_backend.submodule.service;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.module.domain.LearningModule;
@@ -10,16 +12,19 @@ import be.winx.lms_backend.submodule.domain.ModuleSubmoduleId;
 import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.repository.ModuleSubmoduleRepository;
 import be.winx.lms_backend.submodule.repository.SubmoduleRepository;
+import jakarta.validation.constraints.NotBlank;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class SubmoduleService {
 
@@ -45,7 +50,8 @@ public class SubmoduleService {
     }
 
     @Transactional
-    public Submodule createSubmodule(String name, @Nullable UUID moduleId) {
+    @CoachOnly
+    public Submodule createSubmodule(@NotBlank String name, @Nullable UUID moduleId) {
         log.info("createSubmodule called for moduleId {}", moduleId);
 
         Submodule created = submoduleRepository.save(new Submodule(name));
@@ -57,17 +63,20 @@ public class SubmoduleService {
         return created;
     }
 
+    @CoachOnly
     public Submodule getSubmodule(UUID submoduleId) {
         log.info("getSubmodule called for submoduleId {}", submoduleId);
         return submoduleRepository.findById(submoduleId)
                 .orElseThrow(() -> NotFoundException.submoduleNotFound(submoduleId));
     }
 
+    @CoachOnly
     public List<Submodule> getAllSubmodules() {
         log.info("getAllSubmodules called");
         return submoduleRepository.findAllByOrderByNameAsc();
     }
 
+    @CoachOnly
     public List<Submodule> getSubmodulesForModule(UUID moduleId) {
         log.info("getSubmodulesForModule called for moduleId {}", moduleId);
 
@@ -80,25 +89,28 @@ public class SubmoduleService {
      * The submodules of one module of a course, in the order of that module. A module that is not
      * part of this course is reported as not found, so a student cannot read other courses.
      */
-    public List<Submodule> getSubmodulesForCourseModule(UUID userKeycloakId, UUID courseId, UUID moduleId) {
-        log.info("getSubmodulesForCourseModule called for keycloakId={}, courseId={} and moduleId={}",
-                userKeycloakId, courseId, moduleId);
+    @CoachOrStudent
+    public List<Submodule> getSubmodulesForCourseModule(UUID courseId, UUID moduleId) {
+        log.info("getSubmodulesForCourseModule called for courseId={} and moduleId={}", courseId, moduleId);
 
-        moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId);
+        moduleService.getModuleForCourse(courseId, moduleId);
 
         return submoduleRepository.findAllByModuleIdOrderByPosition(moduleId);
     }
 
-    public List<Submodule> getSubmodulesForCourse(UUID userKeycloakId, UUID courseId) {
-        log.info("getSubmodulesForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+    /** All distinct submodules of a course, by name, if the caller may see the course. */
+    @CoachOrStudent
+    public List<Submodule> getSubmodulesForCourse(UUID courseId) {
+        log.info("getSubmodulesForCourse called for courseId={}", courseId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
 
         return submoduleRepository.findAllByCourseIdOrderByName(courseId);
     }
 
     @Transactional
+    @CoachOnly
     public void linkSubmoduleToModule(UUID moduleId, UUID submoduleId) {
         log.info("linkSubmoduleToModule called for moduleId {} and submoduleId {}", moduleId, submoduleId);
 
@@ -116,6 +128,7 @@ public class SubmoduleService {
     }
 
     @Transactional
+    @CoachOnly
     public void unlinkSubmoduleFromModule(UUID moduleId, UUID submoduleId) {
         log.info("unlinkSubmoduleFromModule called for moduleId {} and submoduleId {}", moduleId, submoduleId);
 
@@ -129,12 +142,12 @@ public class SubmoduleService {
      * One submodule of a course. A submodule that exists but is not part of this course is
      * reported as not found, so a student cannot read submodules of other courses.
      */
-    public Submodule getSubmoduleForCourse(UUID userKeycloakId, UUID courseId, UUID submoduleId) {
-        log.info("getSubmoduleForCourse called for keycloakId={}, courseId={} and submoduleId={}",
-                userKeycloakId, courseId, submoduleId);
+    @CoachOrStudent
+    public Submodule getSubmoduleForCourse(UUID courseId, UUID submoduleId) {
+        log.info("getSubmoduleForCourse called for courseId={} and submoduleId={}", courseId, submoduleId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
 
         return submoduleRepository.findByIdAndCourseId(submoduleId, courseId)
                 .orElseThrow(() -> NotFoundException.submoduleNotFound(submoduleId));

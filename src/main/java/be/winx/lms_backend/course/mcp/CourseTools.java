@@ -1,6 +1,5 @@
 package be.winx.lms_backend.course.mcp;
 
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.course.api.CourseMapper;
 import be.winx.lms_backend.course.api.dto.CourseDto;
 import be.winx.lms_backend.course.service.CourseAccessService;
@@ -33,14 +32,11 @@ public class CourseTools {
     private final CourseService courseService;
     private final CourseAccessService courseAccessService;
     private final CourseMapper courseMapper;
-    private final CurrentUser currentUser;
 
-    public CourseTools(CourseService courseService, CourseAccessService courseAccessService,
-                       CourseMapper courseMapper, CurrentUser currentUser) {
+    public CourseTools(CourseService courseService, CourseAccessService courseAccessService, CourseMapper courseMapper) {
         this.courseService = courseService;
         this.courseAccessService = courseAccessService;
         this.courseMapper = courseMapper;
-        this.currentUser = currentUser;
     }
 
     @McpTool(name = "list_courses",
@@ -50,9 +46,8 @@ public class CourseTools {
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
                     openWorldHint = false))
     public List<CourseDto> listCourses() {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP list_courses called by keycloakId={}", keycloakId);
-        return courseAccessService.getVisibleCourses(keycloakId).stream()
+        log.info("MCP list_courses called");
+        return courseAccessService.getVisibleCourses().stream()
                 .map(courseMapper::toDto)
                 .toList();
     }
@@ -64,9 +59,8 @@ public class CourseTools {
     public CourseDto getCourse(
             @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
             UUID courseId) {
-        UUID keycloakId = currentUser.keycloakId();
-        log.info("MCP get_course called for courseId={} by keycloakId={}", courseId, keycloakId);
-        return courseMapper.toDto(courseAccessService.getVisibleCourse(keycloakId, courseId));
+        log.info("MCP get_course called for courseId={}", courseId);
+        return courseMapper.toDto(courseAccessService.getVisibleCourse(courseId));
     }
 
     @McpTool(name = "create_course",
@@ -76,7 +70,7 @@ public class CourseTools {
     public CourseDto createCourse(
             @McpToolParam(description = "The name of the course, at most 255 characters.", required = true)
             String name) {
-        log.info("MCP create_course called by keycloakId={}", currentUser.keycloakId());
+        log.info("MCP create_course called");
         return courseMapper.toDto(courseService.createCourse(name));
     }
 
@@ -89,7 +83,7 @@ public class CourseTools {
             UUID courseId,
             @McpToolParam(description = "The new name of the course, at most 255 characters.", required = true)
             String name) {
-        log.info("MCP rename_course called for courseId={} by keycloakId={}", courseId, currentUser.keycloakId());
+        log.info("MCP rename_course called for courseId={}", courseId);
         return courseMapper.toDto(courseService.renameCourse(courseId, name));
     }
 }

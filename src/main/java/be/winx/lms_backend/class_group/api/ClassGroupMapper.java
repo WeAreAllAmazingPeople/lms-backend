@@ -8,6 +8,8 @@ import be.winx.lms_backend.class_group.service.ClassGroupOverview;
 import be.winx.lms_backend.user.domain.User;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class ClassGroupMapper {
 
@@ -16,6 +18,13 @@ public class ClassGroupMapper {
                 classGroup.getId(),
                 classGroup.getName()
         );
+    }
+
+    public List<ClassGroupDto> toDto(List<ClassGroup> classGroups) {
+        return classGroups
+                .stream()
+                .map(this::toDto)
+                .toList();
     }
 
     public ClassGroupOverviewDto toOverviewDto(ClassGroupOverview overview) {

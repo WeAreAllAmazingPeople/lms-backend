@@ -51,28 +51,17 @@ class ClassGroupServiceTest {
     private ClassGroupService classGroupService;
 
     @Test
-    void createClassGroup_whenDuplicateName_throwsForbiddenException() {
+    void createClassGroup_whenDuplicateName_throwsConflictException() {
         UUID coachKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(coachKeycloakId))
+        when(userService.getCurrentUser())
                 .thenReturn(new User(coachKeycloakId, "Test Coach", "coach@test.test", Role.COACH));
         String duplicateName = "JAVAFIN_2026_09";
         when(classGroupRepository.existsByName(eq(duplicateName)))
                 .thenReturn(true);
 
-        assertThatThrownBy(() -> classGroupService.createClassGroup(coachKeycloakId, new CreateClassGroupRequest(duplicateName)))
+        assertThatThrownBy(() -> classGroupService.createClassGroup(new CreateClassGroupRequest(duplicateName)))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("A class-group with name " + duplicateName + " already exists.");
-    }
-
-    @Test
-    void createClassGroup_whenUserIsNotACoach_throwsForbiddenException() {
-        UUID studentKeycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(studentKeycloakId))
-                .thenReturn(new User(studentKeycloakId, "Test Student", "student@test.test", Role.STUDENT));
-
-        assertThatThrownBy(() -> classGroupService.createClassGroup(studentKeycloakId, new CreateClassGroupRequest("JAVAFIN_2026_09")))
-                .isInstanceOf(ForbiddenException.class)
-                .hasMessage("User with keycloakId=" + studentKeycloakId + " is not allowed to create a class group.");
     }
 
     @Test
@@ -80,11 +69,11 @@ class ClassGroupServiceTest {
         User coach = savedUser(Role.COACH);
         User student = savedUser(Role.STUDENT);
         ClassGroup classGroup = savedClassGroup(coach);
-        when(userService.getUserByKeycloakId(coach.getKeycloakId())).thenReturn(coach);
+        when(userService.getCurrentUser()).thenReturn(coach);
         when(classGroupRepository.findById(classGroup.getId())).thenReturn(Optional.of(classGroup));
         when(enrollmentRepository.findStudentsByClassGroupId(classGroup.getId())).thenReturn(List.of(student));
 
-        ClassGroupOverview overview = classGroupService.getClassGroupOverview(coach.getKeycloakId(), classGroup.getId());
+        ClassGroupOverview overview = classGroupService.getClassGroupOverview(classGroup.getId());
 
         assertThat(overview.coaches()).containsExactly(coach);
         assertThat(overview.students()).containsExactly(student);
@@ -95,12 +84,12 @@ class ClassGroupServiceTest {
         User coach = savedUser(Role.COACH);
         User student = savedUser(Role.STUDENT);
         ClassGroup classGroup = savedClassGroup(coach);
-        when(userService.getUserByKeycloakId(student.getKeycloakId())).thenReturn(student);
+        when(userService.getCurrentUser()).thenReturn(student);
         when(classGroupRepository.findById(classGroup.getId())).thenReturn(Optional.of(classGroup));
         when(enrollmentRepository.existsByStudentIdAndClassGroupId(student.getId(), classGroup.getId())).thenReturn(true);
         when(enrollmentRepository.findStudentsByClassGroupId(classGroup.getId())).thenReturn(List.of(student));
 
-        ClassGroupOverview overview = classGroupService.getClassGroupOverview(student.getKeycloakId(), classGroup.getId());
+        ClassGroupOverview overview = classGroupService.getClassGroupOverview(classGroup.getId());
 
         assertThat(overview.coaches()).containsExactly(coach);
         assertThat(overview.students()).containsExactly(student);
@@ -111,11 +100,11 @@ class ClassGroupServiceTest {
         User coachOfClass = savedUser(Role.COACH);
         User otherCoach = savedUser(Role.COACH);
         ClassGroup classGroup = savedClassGroup(coachOfClass);
-        when(userService.getUserByKeycloakId(otherCoach.getKeycloakId())).thenReturn(otherCoach);
+        when(userService.getCurrentUser()).thenReturn(otherCoach);
         when(classGroupRepository.findById(classGroup.getId())).thenReturn(Optional.of(classGroup));
         when(enrollmentRepository.existsByStudentIdAndClassGroupId(otherCoach.getId(), classGroup.getId())).thenReturn(false);
 
-        assertThatThrownBy(() -> classGroupService.getClassGroupOverview(otherCoach.getKeycloakId(), classGroup.getId()))
+        assertThatThrownBy(() -> classGroupService.getClassGroupOverview(classGroup.getId()))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("User with keycloakId=" + otherCoach.getKeycloakId() + " is not a member of classGroup with id=" + classGroup.getId() + ".");
     }
@@ -125,10 +114,10 @@ class ClassGroupServiceTest {
         User coach = savedUser(Role.COACH);
         UUID courseId = UUID.randomUUID();
         List<ClassGroup> classGroups = List.of(savedClassGroup(coach));
-        when(userService.getUserByKeycloakId(coach.getKeycloakId())).thenReturn(coach);
+        when(userService.getCurrentUser()).thenReturn(coach);
         when(classGroupRepository.findAllByCourseIdOrderByName(courseId)).thenReturn(classGroups);
 
-        assertThat(classGroupService.getClassGroupsForCourse(coach.getKeycloakId(), courseId))
+        assertThat(classGroupService.getClassGroupsForCourse(courseId))
                 .isEqualTo(classGroups);
     }
 
@@ -138,11 +127,11 @@ class ClassGroupServiceTest {
         User student = savedUser(Role.STUDENT);
         UUID courseId = UUID.randomUUID();
         List<ClassGroup> ownClassGroups = List.of(savedClassGroup(coach));
-        when(userService.getUserByKeycloakId(student.getKeycloakId())).thenReturn(student);
+        when(userService.getCurrentUser()).thenReturn(student);
         when(classGroupRepository.findAllByStudentIdAndCourseIdOrderByName(student.getId(), courseId))
                 .thenReturn(ownClassGroups);
 
-        assertThat(classGroupService.getClassGroupsForCourse(student.getKeycloakId(), courseId))
+        assertThat(classGroupService.getClassGroupsForCourse(courseId))
                 .isEqualTo(ownClassGroups);
     }
 
@@ -150,9 +139,9 @@ class ClassGroupServiceTest {
     void getClassGroupsForCourse_asAdmin_throwsForbiddenException() {
         User admin = savedUser(Role.ADMIN);
         UUID courseId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(admin.getKeycloakId())).thenReturn(admin);
+        when(userService.getCurrentUser()).thenReturn(admin);
 
-        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(admin.getKeycloakId(), courseId))
+        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(courseId))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("User with keycloakId=" + admin.getKeycloakId()
                         + " is not allowed to view the classes of course with id=" + courseId + ".");
@@ -163,7 +152,7 @@ class ClassGroupServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(UUID.randomUUID(), courseId))
+        assertThatThrownBy(() -> classGroupService.getClassGroupsForCourse(courseId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Course with Id " + courseId + " not found.");
         verifyNoInteractions(classGroupRepository);

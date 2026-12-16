@@ -101,10 +101,10 @@ class CodelabServiceTest {
         UUID userKeycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         UUID submoduleId = UUID.randomUUID();
-        when(submoduleService.getSubmoduleForCourse(userKeycloakId, courseId, submoduleId))
+        when(submoduleService.getSubmoduleForCourse(courseId, submoduleId))
                 .thenThrow(NotFoundException.submoduleNotFound(submoduleId));
 
-        assertThatThrownBy(() -> codelabService.getCodelabsForCourseSubmodule(userKeycloakId, courseId, submoduleId))
+        assertThatThrownBy(() -> codelabService.getCodelabsForCourseSubmodule(courseId, submoduleId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(codelabRepository);
@@ -115,7 +115,7 @@ class CodelabServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> codelabService.getCodelabsForCourse(UUID.randomUUID(), courseId))
+        assertThatThrownBy(() -> codelabService.getCodelabsForCourse(courseId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(enrollmentService, codelabRepository);
@@ -138,7 +138,7 @@ class CodelabServiceTest {
         UUID codelabId = UUID.randomUUID();
         when(codelabRepository.existsByIdAndCourseId(codelabId, courseId)).thenReturn(false);
 
-        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(UUID.randomUUID(), courseId, codelabId))
+        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(courseId, codelabId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining(codelabId.toString());
 
@@ -150,21 +150,22 @@ class CodelabServiceTest {
         UUID userKeycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         doThrow(new ForbiddenException("Not allowed to view course."))
-                .when(enrollmentService).assertCanViewCourse(userKeycloakId, courseId);
+                .when(enrollmentService).assertCanViewCourse(courseId);
 
-        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(userKeycloakId, courseId, UUID.randomUUID()))
+        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(courseId, UUID.randomUUID()))
                 .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(codelabRepository);
     }
 
     @Test
-    void assertCodelabPartOfClass_whenCodelabIsNotInCourseOfClass_throwsNotFoundException() {
+    void getCodelabOfClass_whenCodelabIsNotInCourseOfClass_throwsNotFoundException() {
         UUID classGroupId = UUID.randomUUID();
         UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.findById(codelabId)).thenReturn(Optional.of(new Codelab("Streams", "Learn streams.", null)));
         when(codelabRepository.existsByIdAndClassGroupId(codelabId, classGroupId)).thenReturn(false);
 
-        assertThatThrownBy(() -> codelabService.assertCodelabPartOfClass(classGroupId, codelabId))
+        assertThatThrownBy(() -> codelabService.getCodelabOfClass(classGroupId, codelabId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Codelab with Id " + codelabId + " not found.");
     }

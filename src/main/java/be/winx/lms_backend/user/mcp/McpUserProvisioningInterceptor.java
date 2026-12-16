@@ -1,13 +1,10 @@
 package be.winx.lms_backend.user.mcp;
 
-import be.winx.lms_backend.user.api.TokenClaims;
-import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -27,28 +24,19 @@ public class McpUserProvisioningInterceptor implements HandlerInterceptor {
     private static final Logger log = LoggerFactory.getLogger(McpUserProvisioningInterceptor.class);
 
     private final UserService userService;
-    private final TokenClaims tokenClaims;
 
-    public McpUserProvisioningInterceptor(UserService userService, TokenClaims tokenClaims) {
+    public McpUserProvisioningInterceptor(UserService userService) {
         this.userService = userService;
-        this.tokenClaims = tokenClaims;
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        if (!(request.getUserPrincipal() instanceof JwtAuthenticationToken authentication)) {
+        if (!(request.getUserPrincipal() instanceof JwtAuthenticationToken)) {
             return true;
         }
-        Jwt jwt = authentication.getToken();
-        log.info("MCP request by keycloakId={}", jwt.getSubject());
+        log.info("MCP request received");
 
-        Role role = tokenClaims.role(jwt);
-        userService.provisionUser(
-                tokenClaims.keycloakId(jwt),
-                tokenClaims.displayName(jwt),
-                tokenClaims.email(jwt),
-                role
-        );
+        userService.provisionCurrentUser();
         return true;
     }
 }
