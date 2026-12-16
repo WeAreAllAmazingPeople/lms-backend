@@ -6,21 +6,26 @@ import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
 import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.common.security.CoachOnly;
+import be.winx.lms_backend.common.security.CoachOrStudent;
 import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.service.SubmoduleService;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class CodelabService {
 
@@ -46,6 +51,7 @@ public class CodelabService {
 
 
     @Transactional
+    @CoachOnly
     public Codelab createCodelab(@NotBlank String name, @NotBlank String description, @Nullable String url, @Nullable UUID submoduleId) {
         log.info("createCodelab called for submoduleId {}", submoduleId);
 
@@ -58,7 +64,8 @@ public class CodelabService {
     }
 
     @Transactional
-    public void linkCodelabToSubmodule(@Nullable UUID submoduleId, UUID codelabId) {
+    @CoachOnly
+    public void linkCodelabToSubmodule(UUID submoduleId, UUID codelabId) {
         log.info("linkCodelabToSubmodule called for SubmoduleId {} and CodelabId {}", submoduleId, codelabId);
 
         Submodule submodule = submoduleService.getSubmodule(submoduleId);
@@ -74,17 +81,20 @@ public class CodelabService {
         log.info("Codelab {} linked to submodules {} at position {}", codelabId, submoduleId, position);
     }
 
+    /** A codelab from the library, linked or not. Coaches only: students see codelabs through their courses. */
+    @CoachOnly
     public Codelab getCodelab(UUID codelabId) {
         log.info("getCodelab called for codelabId {}", codelabId);
-        return codelabRepository.findById(codelabId)
-                .orElseThrow(() -> NotFoundException.codelabNotFound(codelabId));
+        return findCodelab(codelabId);
     }
 
+    @CoachOnly
     public List<Codelab> getAllCodelabs() {
         log.info("getAllCodelabs called");
         return codelabRepository.findAllByOrderByNameAsc();
     }
 
+    @CoachOnly
     public List<Codelab> getCodelabsForSubmodule(UUID submoduleId) {
         log.info("getCodelabsForSubmodule called for submoduleId {}", submoduleId);
 
@@ -98,25 +108,28 @@ public class CodelabService {
      * A submodule that is not part of this course is reported as not found, so a student cannot
      * read codelabs of other courses.
      */
-    public List<Codelab> getCodelabsForCourseSubmodule(UUID userKeycloakId, UUID courseId, UUID submoduleId) {
-        log.info("getCodelabsForCourseSubmodule called for keycloakId={}, courseId={} and submoduleId={}",
-                userKeycloakId, courseId, submoduleId);
+    @CoachOrStudent
+    public List<Codelab> getCodelabsForCourseSubmodule(UUID courseId, UUID submoduleId) {
+        log.info("getCodelabsForCourseSubmodule called for courseId={} and submoduleId={}", courseId, submoduleId);
 
-        submoduleService.getSubmoduleForCourse(userKeycloakId, courseId, submoduleId);
+        submoduleService.getSubmoduleForCourse(courseId, submoduleId);
 
         return codelabRepository.findAllBySubmoduleIdOrderByPosition(submoduleId);
     }
 
-    public List<Codelab> getCodelabsForCourse(UUID userKeycloakId, UUID courseId) {
-        log.info("getCodelabsForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+    /** All distinct codelabs of a course, by name, if the caller may see the course. */
+    @CoachOrStudent
+    public List<Codelab> getCodelabsForCourse(UUID courseId) {
+        log.info("getCodelabsForCourse called for courseId={}", courseId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
 
         return codelabRepository.findAllByCourseIdOrderByName(courseId);
     }
 
     @Transactional
+    @CoachOnly
     public void unlinkCodelabFromSubmodule(UUID submoduleId, UUID codelabId) {
         log.info("unlinkCodelabFromSubmodule called for Submodule {} and Codelab {}", submoduleId, codelabId);
 
@@ -127,7 +140,11 @@ public class CodelabService {
     }
 
     @Transactional
-    public Codelab updateCodelab(UUID codelabId, String name, String description, String url) {
+    @CoachOnly
+    public Codelab updateCodelab(UUID codelabId,
+                                 @NotBlank @Size(max = 255) String name,
+                                 @NotBlank @Size(max = 1000) String description,
+                                 @Nullable @Size(max = 255) String url) {
         log.info("updateCodelab called for codelabId {}", codelabId);
         Codelab codelab = getCodelab(codelabId);
         codelab.update(name, description, url);
@@ -136,23 +153,39 @@ public class CodelabService {
         return codelab;
     }
 
-    public Codelab getCodelabByIdForCourse(UUID userKeycloakId, UUID courseId, UUID codelabId) {
-        log.info("getCodelabByIdForCourse called for keycloakId={}, codelabId={} and courseId={}", userKeycloakId, codelabId, courseId);
+    /** One codelab of a course, if the caller may see the course; a codelab outside the course is not found. */
+    @CoachOrStudent
+    public Codelab getCodelabByIdForCourse(UUID courseId, UUID codelabId) {
+        log.info("getCodelabByIdForCourse called for codelabId={} and courseId={}", codelabId, courseId);
 
         courseService.getCourse(courseId);
-        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        enrollmentService.assertCanViewCourse(courseId);
         if (!codelabRepository.existsByIdAndCourseId(codelabId, courseId)) {
             throw NotFoundException.codelabNotFound(codelabId);
         }
 
-        return getCodelab(codelabId);
+        return findCodelab(codelabId);
     }
 
-    public void assertCodelabPartOfClass(UUID classGroupId, UUID codelabId) {
-        log.info("assertCodelabPartOfClass called for classGroupId={} and codelabId={}", classGroupId, codelabId);
+    /**
+     * A codelab that is part of the course of a class: where its discussion takes place (CDD-2).
+     * Does <b>not</b> check that the caller may access the class: callers do that first.
+     *
+     * @throws NotFoundException when the codelab does not exist or is not part of the class's course
+     */
+    @CoachOrStudent
+    public Codelab getCodelabOfClass(UUID classGroupId, UUID codelabId) {
+        log.info("getCodelabOfClass called for classGroupId={} and codelabId={}", classGroupId, codelabId);
 
+        Codelab codelab = findCodelab(codelabId);
         if (!codelabRepository.existsByIdAndClassGroupId(codelabId, classGroupId)) {
             throw NotFoundException.codelabNotFound(codelabId);
         }
+        return codelab;
+    }
+
+    private Codelab findCodelab(UUID codelabId) {
+        return codelabRepository.findById(codelabId)
+                .orElseThrow(() -> NotFoundException.codelabNotFound(codelabId));
     }
 }

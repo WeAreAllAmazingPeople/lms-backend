@@ -35,6 +35,10 @@ The language Claude uses in conversation is up to each developer (see their `CLA
 - **No separate username:** a user only has `displayName` and `email`. When a story says
   "username", it means the email address.
 - **Errors are always a list of `ErrorResponse`**
+- **Authorization and validation live on service methods**, not on controllers or MCP tools: every public
+  service method has a `common/security` annotation (`@CoachOnly`, `@StudentOnly`, `@CoachOrStudent`,
+  `@AuthenticatedUser`) and its parameters carry the same constraints as the request DTO. Services get the
+  caller from `UserService.getCurrentUser()`, never from a parameter.
 - **Mappers are Spring beans** (`@Component`), injected through the constructor.
 - **Database changes go through Flyway migrations** (`V<n>__description.sql`). Never edit a
   migration that has already run; add a new one. `ddl-auto=validate`.

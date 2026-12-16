@@ -8,14 +8,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,13 +38,4 @@ class EnrollmentControllerTest {
         verifyNoInteractions(enrollmentService);
     }
 
-    @Test
-    void enroll_notAsStudent_returns403() throws Exception {
-        mockMvc.perform(post(ENROLLMENT_CREATION_URI, UUID.randomUUID())
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
-                .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(enrollmentService);
-    }
 }

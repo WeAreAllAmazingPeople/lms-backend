@@ -98,10 +98,10 @@ class SubmoduleServiceTest {
         UUID userKeycloakId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         UUID moduleId = UUID.randomUUID();
-        when(moduleService.getModuleForCourse(userKeycloakId, courseId, moduleId))
+        when(moduleService.getModuleForCourse(courseId, moduleId))
                 .thenThrow(NotFoundException.moduleNotFound(moduleId));
 
-        assertThatThrownBy(() -> submoduleService.getSubmodulesForCourseModule(userKeycloakId, courseId, moduleId))
+        assertThatThrownBy(() -> submoduleService.getSubmodulesForCourseModule(courseId, moduleId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(submoduleRepository);
@@ -112,7 +112,7 @@ class SubmoduleServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> submoduleService.getSubmodulesForCourse(UUID.randomUUID(), courseId))
+        assertThatThrownBy(() -> submoduleService.getSubmodulesForCourse(courseId))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(enrollmentService, submoduleRepository);
@@ -123,7 +123,7 @@ class SubmoduleServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> submoduleService.getSubmoduleForCourse(UUID.randomUUID(), courseId, UUID.randomUUID()))
+        assertThatThrownBy(() -> submoduleService.getSubmoduleForCourse(courseId, UUID.randomUUID()))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(enrollmentService, submoduleRepository);

@@ -47,28 +47,28 @@ class CourseAccessServiceTest {
     @Test
     void getVisibleCourses_asCoach_returnsEveryCourse() {
         User coach = savedUser(Role.COACH);
-        when(userService.getUserByKeycloakId(coach.getKeycloakId())).thenReturn(coach);
+        when(userService.getCurrentUser()).thenReturn(coach);
         when(courseService.getCourses()).thenReturn(List.of(dotnet, java));
 
-        assertThat(courseAccessService.getVisibleCourses(coach.getKeycloakId())).containsExactly(dotnet, java);
+        assertThat(courseAccessService.getVisibleCourses()).containsExactly(dotnet, java);
         verifyNoInteractions(courseRepository);
     }
 
     @Test
     void getVisibleCourses_asStudent_returnsOnlyTheCoursesOfTheirClasses() {
         User student = savedUser(Role.STUDENT);
-        when(userService.getUserByKeycloakId(student.getKeycloakId())).thenReturn(student);
+        when(userService.getCurrentUser()).thenReturn(student);
         when(courseRepository.findAllForStudentOrderByName(student.getId())).thenReturn(List.of(java));
 
-        assertThat(courseAccessService.getVisibleCourses(student.getKeycloakId())).containsExactly(java);
+        assertThat(courseAccessService.getVisibleCourses()).containsExactly(java);
     }
 
     @Test
     void getVisibleCourses_asAdmin_throwsForbiddenException() {
         User admin = savedUser(Role.ADMIN);
-        when(userService.getUserByKeycloakId(admin.getKeycloakId())).thenReturn(admin);
+        when(userService.getCurrentUser()).thenReturn(admin);
 
-        assertThatThrownBy(() -> courseAccessService.getVisibleCourses(admin.getKeycloakId()))
+        assertThatThrownBy(() -> courseAccessService.getVisibleCourses())
                 .isInstanceOf(ForbiddenException.class);
     }
 
@@ -78,7 +78,7 @@ class CourseAccessServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenReturn(java);
 
-        assertThat(courseAccessService.getVisibleCourse(keycloakId, courseId)).isSameAs(java);
+        assertThat(courseAccessService.getVisibleCourse(courseId)).isSameAs(java);
     }
 
     @Test
@@ -87,9 +87,9 @@ class CourseAccessServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenReturn(java);
         doThrow(new ForbiddenException("not allowed"))
-                .when(enrollmentService).assertCanViewCourse(keycloakId, courseId);
+                .when(enrollmentService).assertCanViewCourse(courseId);
 
-        assertThatThrownBy(() -> courseAccessService.getVisibleCourse(keycloakId, courseId))
+        assertThatThrownBy(() -> courseAccessService.getVisibleCourse(courseId))
                 .isInstanceOf(ForbiddenException.class);
     }
 

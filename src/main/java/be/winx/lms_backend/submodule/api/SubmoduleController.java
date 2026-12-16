@@ -7,9 +7,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,28 +27,23 @@ public class SubmoduleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
-    public SubmoduleDto createSubmodule(@AuthenticationPrincipal Jwt jwt,
-                                        @RequestBody @Valid CreateSubmoduleRequest request) {
-        log.info("POST /api/submodules called by keycloakId={}", jwt.getSubject());
+    public SubmoduleDto createSubmodule(@RequestBody @Valid CreateSubmoduleRequest request) {
+        log.info("POST /api/submodules called");
         return submoduleMapper.toDto(submoduleService.createSubmodule(request.name(), request.moduleId()));
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('COACH')")
-    public List<SubmoduleDto> getAllSubmodules(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /api/submodules called by keycloakId={}", jwt.getSubject());
+    public List<SubmoduleDto> getAllSubmodules() {
+        log.info("GET /api/submodules called");
         return submoduleService.getAllSubmodules().stream()
                 .map(submoduleMapper::toDto)
                 .toList();
     }
 
     @GetMapping(path = "/{id}")
-    @PreAuthorize("hasRole('COACH')")
-    public SubmoduleDto getSubmodule(@AuthenticationPrincipal Jwt jwt,
-                                     @PathVariable UUID id) {
-        log.info("GET /api/submodules/{} called by keycloakId={}", id, jwt.getSubject());
+    public SubmoduleDto getSubmodule(@PathVariable UUID id) {
+        log.info("GET /api/submodules/{} called", id);
         return submoduleMapper.toDto(submoduleService.getSubmodule(id));
     }
 }

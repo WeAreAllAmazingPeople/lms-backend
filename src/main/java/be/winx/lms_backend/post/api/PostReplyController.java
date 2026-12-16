@@ -7,9 +7,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,13 +35,10 @@ public class PostReplyController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CodelabPostReplyDto createReply(@AuthenticationPrincipal Jwt jwt,
-                                           @PathVariable UUID postId,
+    public CodelabPostReplyDto createReply(@PathVariable UUID postId,
                                            @RequestBody @Valid PostContentRequest request) {
-        log.info("POST /api/posts/{}/replies called by keycloakId={}", postId, jwt.getSubject());
-        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
-        return postMapper.toDto(postService.createReply(userKeycloakId, postId, request.content(), request.mood()));
+        log.info("POST /api/posts/{}/replies called", postId);
+        return postMapper.toDto(postService.createReply(postId, request.content(), request.mood()));
     }
 }

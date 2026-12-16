@@ -49,31 +49,6 @@ class CodelabClassGroupControllerTest {
     }
 
     @Test
-    void getClassGroupsForCodelab_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get(URI, UUID.randomUUID())
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
-    void getClassGroupsForCodelab_asStudent_returns403() throws Exception {
-        // Students go through their course (/api/courses/{courseId}/class-groups) instead.
-        mockMvc.perform(get(URI, UUID.randomUUID())
-                        .with(jwt()
-                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(classGroupService);
-    }
-
-    @Test
     void getClassGroupsForCodelab_returnsIdAndNameOfEveryClass() throws Exception {
         UUID codelabId = UUID.randomUUID();
         ClassGroup classGroup = savedClassGroup("JAVA_2026_11");

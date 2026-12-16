@@ -15,7 +15,6 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,17 +35,6 @@ class CodelabControllerTest {
     private CodelabService codelabService;
 
     @Test
-    void createCodelab_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/codelabs")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(codelabService);
-    }
-
-    @Test
     void createCodelab_withBlankName_returns400() throws Exception {
         mockMvc.perform(post("/api/codelabs")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
@@ -57,26 +45,6 @@ class CodelabControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$[0].field").value("name"));
-
-        verifyNoInteractions(codelabService);
-    }
-
-    @Test
-    void getAllCodelabs_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/codelabs")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(codelabService);
-    }
-
-    @Test
-    void updateCodelab_asStudent_returns403() throws Exception {
-        mockMvc.perform(put("/api/codelabs/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_BODY))
-                .andExpect(status().isForbidden());
 
         verifyNoInteractions(codelabService);
     }
@@ -96,12 +64,4 @@ class CodelabControllerTest {
         verifyNoInteractions(codelabService);
     }
 
-    @Test
-    void getCodelab_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/codelabs/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(codelabService);
-    }
 }

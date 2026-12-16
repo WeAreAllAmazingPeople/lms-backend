@@ -2,12 +2,11 @@ package be.winx.lms_backend.common.mcp;
 
 import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.ConflictException;
+import be.winx.lms_backend.common.exception.ConstraintViolations;
 import be.winx.lms_backend.common.exception.ErrorResponse;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -47,9 +46,7 @@ public class McpErrorTranslator {
                 log.warn("MCP tool call denied: {}", e.getMessage());
                 yield List.of(new ErrorResponse(null, PERMISSION_DENIED));
             }
-            case ConstraintViolationException e -> e.getConstraintViolations().stream()
-                    .map(violation -> new ErrorResponse(fieldOf(violation), violation.getMessage()))
-                    .toList();
+            case ConstraintViolationException e -> ConstraintViolations.toErrors(e);
             default -> {
                 log.error("Unexpected error in MCP tool call", exception);
                 yield List.of(new ErrorResponse(null, UNEXPECTED_ERROR));
@@ -63,17 +60,5 @@ public class McpErrorTranslator {
             cause = cause.getCause();
         }
         return cause;
-    }
-
-    /**
-     * The name of the invalid field or parameter: the last node of the path, so {@code createCourse.name}
-     * becomes {@code name}.
-     */
-    private static String fieldOf(ConstraintViolation<?> violation) {
-        String field = null;
-        for (Path.Node node : violation.getPropertyPath()) {
-            field = node.getName();
-        }
-        return field;
     }
 }

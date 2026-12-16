@@ -18,8 +18,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -29,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
-@Import({SecurityConfig.class, UserMapper.class, TokenClaims.class})
+@Import({SecurityConfig.class, UserMapper.class})
 class UserControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -38,44 +36,21 @@ class UserControllerTest {
     private UserService userService;
 
     @Test
-    void provisionCurrentUser_withStudentRole_whenUserAlreadyExists_returns200() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
+    void provisionCurrentUser_whenUserAlreadyExists_returns200() throws Exception {
+        User existing = new User(UUID.randomUUID(), "Ada", "ada@example.com", Role.STUDENT);
+        when(userService.provisionCurrentUser()).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
-                        .claim("display_name", "Ada")
-                        .claim("realm_access", Map.of("roles", List.of("student"))))))
+        mockMvc.perform(post("/api/users/me").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
-
-        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.STUDENT));
-    }
-
-    @Test
-    void provisionCurrentUser_withCoachRole_passesCoachToService() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
-        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
-
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
-                        .subject(keycloakId.toString())
-                        .claim("display_name", "Ada")
-                        .claim("realm_access", Map.of("roles", List.of("coach"))))))
-                .andExpect(status().isOk());
-
-        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
     }
 
     @Test
     void provisionCurrentUser_whenUserDoesNotExist_returns201() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
+        User existing = new User(UUID.randomUUID(), "Ada", "ada@example.com", Role.STUDENT);
+        when(userService.provisionCurrentUser()).thenReturn(new ProvisionResult(existing, true));
 
-        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
-                        .claim("display_name", "Ada")
-                        .claim("realm_access", Map.of("roles", List.of("student"))))))
+        mockMvc.perform(post("/api/users/me").with(jwt()))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
     }
@@ -94,9 +69,9 @@ class UserControllerTest {
         UUID id = UUID.randomUUID();
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         ReflectionTestUtils.setField(existing, "id", id);
-        when(userService.getUserByKeycloakId(keycloakId)).thenReturn(existing);
+        when(userService.getCurrentUser()).thenReturn(existing);
 
-        mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(get("/api/users/me").with(jwt()))
                 .andExpectAll(
                         status().isOk(),
                         content().contentType(MediaType.APPLICATION_JSON),
@@ -110,9 +85,9 @@ class UserControllerTest {
     @Test
     void getCurrentUser_whenUserDoesNotExist_returns404() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.getUserByKeycloakId(keycloakId)).thenThrow(NotFoundException.userNotFoundByKeycloakId(keycloakId));
+        when(userService.getCurrentUser()).thenThrow(NotFoundException.userNotFoundByKeycloakId(keycloakId));
 
-        mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(get("/api/users/me").with(jwt()))
                 .andExpect(
                         status().isNotFound()
                 );
@@ -130,7 +105,7 @@ class UserControllerTest {
     void updateCurrentUser_withValidBody_returns200WithUpdatedProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User updated = new User(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
-        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com")).thenReturn(updated);
+        when(userService.updateCurrentUserProfile("Ada Lovelace", "new@example.com")).thenReturn(updated);
 
         mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
@@ -165,7 +140,7 @@ class UserControllerTest {
     @Test
     void updateCurrentUser_whenEmailAlreadyExists_returns409() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.updateProfile(any(), any(), any()))
+        when(userService.updateCurrentUserProfile(any(), any()))
                 .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
 
         mockMvc.perform(put("/api/users/me")
@@ -196,16 +171,6 @@ class UserControllerTest {
         mockMvc.perform(get("/api/users/{userId}", UUID.randomUUID())
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(userService);
-    }
-
-    @Test
-    void getUser_asStudent_returns403() throws Exception {
-        mockMvc.perform(get("/api/users/{userId}", UUID.randomUUID())
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
 
         verifyNoInteractions(userService);
     }

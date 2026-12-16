@@ -5,9 +5,6 @@ import be.winx.lms_backend.submodule.service.SubmoduleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,31 +26,26 @@ public class ModuleSubmoduleController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('COACH')")
-    public List<SubmoduleDto> getSubmodulesForModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID moduleId) {
-        log.info("GET /api/modules/{}/submodules called by keycloakId={}", moduleId, jwt.getSubject());
+    public List<SubmoduleDto> getSubmodulesForModule(@PathVariable UUID moduleId) {
+        log.info("GET /api/modules/{}/submodules called", moduleId);
         return submoduleService.getSubmodulesForModule(moduleId).stream()
                 .map(submoduleMapper::toDto)
                 .toList();
     }
 
     @PutMapping("/{submoduleId}")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void linkSubmodule(@AuthenticationPrincipal Jwt jwt,
-                              @PathVariable UUID moduleId,
+    public void linkSubmodule(@PathVariable UUID moduleId,
                               @PathVariable UUID submoduleId) {
-        log.info("PUT /api/modules/{}/submodules/{} called by keycloakId={}", moduleId, submoduleId, jwt.getSubject());
+        log.info("PUT /api/modules/{}/submodules/{} called", moduleId, submoduleId);
         submoduleService.linkSubmoduleToModule(moduleId, submoduleId);
     }
 
     @DeleteMapping("/{submoduleId}")
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unlinkSubmodule(@AuthenticationPrincipal Jwt jwt,
-                                @PathVariable UUID moduleId,
+    public void unlinkSubmodule(@PathVariable UUID moduleId,
                                 @PathVariable UUID submoduleId) {
-        log.info("DELETE /api/modules/{}/submodules/{} called by keycloakId={}", moduleId, submoduleId, jwt.getSubject());
+        log.info("DELETE /api/modules/{}/submodules/{} called", moduleId, submoduleId);
         submoduleService.unlinkSubmoduleFromModule(moduleId, submoduleId);
     }
 }

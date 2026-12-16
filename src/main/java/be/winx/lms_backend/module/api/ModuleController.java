@@ -8,9 +8,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -35,34 +32,30 @@ public class ModuleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
-    public ModuleDto createModule(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateModuleRequest request) {
-        log.info("POST /api/modules called by keycloakId={}", jwt.getSubject());
+    public ModuleDto createModule(@RequestBody @Valid CreateModuleRequest request) {
+        log.info("POST /api/modules called");
         return moduleMapper.toDto(moduleService.createModule(request.name(), request.courseId()));
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('COACH')")
-    public List<ModuleDto> getAllModules(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /api/modules called by keycloakId={}", jwt.getSubject());
+    public List<ModuleDto> getAllModules() {
+        log.info("GET /api/modules called");
         return moduleService.getAllModules().stream()
                 .map(moduleMapper::toDto)
                 .toList();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('COACH')")
-    public ModuleDto getModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        log.info("GET /api/modules/{} called by keycloakId={}", id, jwt.getSubject());
+    public ModuleDto getModule(@PathVariable UUID id) {
+        log.info("GET /api/modules/{} called", id);
         return moduleMapper.toDto(moduleService.getModule(id));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('COACH')")
-    public ModuleDto updateModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+    public ModuleDto updateModule(@PathVariable UUID id,
                                   @RequestBody @Valid UpdateModuleRequest request) {
-        log.info("PUT /api/modules/{} called by keycloakId={}", id, jwt.getSubject());
+        log.info("PUT /api/modules/{} called", id);
         return moduleMapper.toDto(moduleService.renameModule(id, request.name()));
     }
 }

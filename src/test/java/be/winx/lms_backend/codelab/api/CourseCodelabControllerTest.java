@@ -32,15 +32,6 @@ class CourseCodelabControllerTest {
     private CodelabService codelabService;
 
     @Test
-    void getCodelabsForCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get("/api/courses/{courseId}/codelabs", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(codelabService);
-    }
-
-    @Test
     void getCodelabsForCourse_withInvalidSubmoduleId_returns400() throws Exception {
         mockMvc.perform(get("/api/courses/{courseId}/codelabs", UUID.randomUUID())
                         .param("submoduleId", "not-a-uuid")
@@ -64,16 +55,8 @@ class CourseCodelabControllerTest {
                                 .authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isOk());
 
-        verify(codelabService).getCodelabsForCourseSubmodule(userKeycloakId, courseId, submoduleId);
-        verify(codelabService, never()).getCodelabsForCourse(any(), any());
+        verify(codelabService).getCodelabsForCourseSubmodule(courseId, submoduleId);
+        verify(codelabService, never()).getCodelabsForCourse(any());
     }
 
-    @Test
-    void getCodelabByIdForCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(get("/api/courses/{courseId}/codelabs/{codelabId}", UUID.randomUUID(), UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(codelabService);
-    }
 }

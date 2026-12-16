@@ -1,5 +1,6 @@
 package be.winx.lms_backend.common.exception;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -58,6 +59,15 @@ public class GlobalExceptionHandler {
                 .map(fe -> new ErrorResponse(fe.getField(), fe.getDefaultMessage()))
                 .toList();
         return ResponseEntity.badRequest().body(errors);
+    }
+
+    /**
+     * Invalid input caught by a service method's parameter constraints ({@code @Validated} services), e.g. when a
+     * caller skipped the request DTO's {@code @Valid}.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<List<ErrorResponse>> handleConstraintViolation(ConstraintViolationException ex) {
+        return ResponseEntity.badRequest().body(ConstraintViolations.toErrors(ex));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
