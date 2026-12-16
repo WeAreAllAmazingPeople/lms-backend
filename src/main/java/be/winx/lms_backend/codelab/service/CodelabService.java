@@ -52,7 +52,10 @@ public class CodelabService {
 
     @Transactional
     @CoachOnly
-    public Codelab createCodelab(@NotBlank String name, @NotBlank String description, @Nullable String url, @Nullable UUID submoduleId) {
+    public Codelab createCodelab(@NotBlank @Size(max = 255) String name,
+                                 @NotBlank @Size(max = 1000) String description,
+                                 @Nullable @Size(max = 255) String url,
+                                 @Nullable UUID submoduleId) {
         log.info("createCodelab called for submoduleId {}", submoduleId);
 
         Codelab created = codelabRepository.save(new Codelab(name, description, url));

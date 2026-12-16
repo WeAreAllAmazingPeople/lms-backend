@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * MCP tool for the codelabs of a course: the AI-assistant counterpart of {@code CourseCodelabController}.
+ * MCP tools for the codelabs of a course: the AI-assistant counterpart of {@code CourseCodelabController}.
  * Thin, with no role check: {@link CodelabService} decides who may see the course.
  */
 @Component
@@ -52,5 +52,22 @@ public class CourseCodelabTools {
                 ? codelabService.getCodelabsForCourse(courseId)
                 : codelabService.getCodelabsForCourseSubmodule(courseId, submoduleId);
         return codelabMapper.toDto(codelabs);
+    }
+
+    @McpTool(name = "get_course_codelab",
+            title = "Get a codelab of a course",
+            description = "Get one codelab of a course by its id. Coaches see every course, students only the "
+                    + "courses of their classes. A codelab that is not part of the course is not found. Returns the "
+                    + "codelab's id, name, description and url.",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public CodelabDto getCourseCodelab(
+            @McpToolParam(description = "The id (UUID) of the course, as returned by list_courses.", required = true)
+            UUID courseId,
+            @McpToolParam(description = "The id (UUID) of the codelab, as returned by list_course_codelabs.",
+                    required = true)
+            UUID codelabId) {
+        log.info("MCP get_course_codelab called for courseId={} and codelabId={}", courseId, codelabId);
+        return codelabMapper.toDto(codelabService.getCodelabByIdForCourse(courseId, codelabId));
     }
 }

@@ -1,37 +1,31 @@
 package be.winx.lms_backend.progress.service;
 
 import be.winx.lms_backend.codelab.service.CodelabService;
+import be.winx.lms_backend.common.security.ServiceGuardsTestConfig;
 import be.winx.lms_backend.course.service.CourseAccessService;
 import be.winx.lms_backend.progress.domain.ProgressStatus;
 import be.winx.lms_backend.progress.repository.CodelabProgressRepository;
 import be.winx.lms_backend.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.UUID;
 
+import static be.winx.lms_backend.common.security.Callers.assertRejected;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Who may call which {@link ProgressService} method: only students have progress. These checks are
- * {@code @PreAuthorize} annotations, so they need the Spring proxy (see docs/testing.md).
+ * Who may call which {@link ProgressService} method (only students have progress) and which arguments it
+ * refuses. These checks are {@code @PreAuthorize} and {@code @Validated} annotations, so they need the Spring
+ * proxy (see docs/testing.md).
  */
-@SpringJUnitConfig(ProgressServiceAuthorizationTest.Config.class)
+@SpringJUnitConfig({ServiceGuardsTestConfig.class, ProgressService.class})
 class ProgressServiceAuthorizationTest {
-
-    @Configuration
-    @EnableMethodSecurity
-    @Import(ProgressService.class)
-    static class Config {
-    }
 
     @Autowired
     private ProgressService progressService;
@@ -89,6 +83,14 @@ class ProgressServiceAuthorizationTest {
     void getMyCourseProgress_asCoachWithStudentRole_isDenied() {
         assertThatThrownBy(() -> progressService.getMyCourseProgress(UUID.randomUUID()))
                 .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
+    }
+
+    @Test
+    void updateStatus_withoutStatus_isRejected() {
+        assertRejected(progressService, "STUDENT",
+                s -> s.updateStatus(UUID.randomUUID(), UUID.randomUUID(), null), "status");
 
         verifyNoInteractions(codelabProgressRepository, codelabService, courseAccessService, userService);
     }

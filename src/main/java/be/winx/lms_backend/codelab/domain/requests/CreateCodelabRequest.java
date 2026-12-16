@@ -1,6 +1,7 @@
 package be.winx.lms_backend.codelab.domain.requests;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
